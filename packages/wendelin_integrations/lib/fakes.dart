@@ -6,7 +6,7 @@
 /// [FakeHaEntityStore], [FakeHaDiscovery], [FakeSpotifyApi], [FakeSpotifySecrets],
 /// [FakeSpotifyLauncher], [FakeSpotifyAuthBrowser],
 /// [FakeMediaControlPort], [FakeContactsPort], [FakePhonePort],
-/// [FakeLocationPort], [FakeMapsLauncherPort].
+/// [FakeLocationPort], [FakeMapsLauncherPort], [FakeRailBoardService].
 ///
 /// Does **not** depend on `package:test`, so the app may use it in
 /// production code (demo mode). Tests import `testing.dart`, which also
@@ -26,6 +26,7 @@ import 'testing/fake_list_file_port.dart';
 import 'testing/fake_media_control_port.dart';
 import 'testing/fake_memory_store.dart';
 import 'testing/fake_note_index.dart';
+import 'testing/fake_rail_board.dart';
 import 'testing/fake_spotify.dart';
 import 'testing/fake_torch_port.dart';
 import 'testing/fake_vault_port.dart';
@@ -48,6 +49,7 @@ export 'testing/fake_location_ports.dart';
 export 'testing/fake_media_control_port.dart';
 export 'testing/fake_memory_store.dart';
 export 'testing/fake_note_index.dart';
+export 'testing/fake_rail_board.dart';
 export 'testing/fake_spotify.dart';
 export 'testing/fake_station_port.dart';
 export 'testing/fake_todoist_api.dart';
