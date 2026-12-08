@@ -128,6 +128,53 @@ void main() {
     });
   });
 
+  group('Formatregel je Sprechstil', () {
+    test('getippt: Markdown und Tabellen erlaubt', () async {
+      final ctx = await _builder().build(_in(InputSource.text));
+      expect(ctx.speech, SpeechStyle.none);
+      expect(ctx.systemPrompt, contains('Markdown ist erlaubt'));
+      expect(ctx.systemPrompt, contains('eine Tabelle für Vergleiche'));
+      expect(ctx.systemPrompt, isNot(contains('kein Markdown')));
+    });
+
+    test('Sprache ohne Sprechfassung: Hinweis verbietet Tabellen und '
+        'Markdown, steht nach der allgemeinen Regel', () async {
+      final ctx = await _builder().build(_in(InputSource.voice));
+      expect(ctx.speech, SpeechStyle.hint);
+      expect(ContextBuilder.speechHint, contains('ohne Markdown'));
+      expect(ContextBuilder.speechHint, contains('Tabellen'));
+      expect(
+        ctx.systemPrompt.indexOf(ContextBuilder.speechHint),
+        greaterThan(ctx.systemPrompt.indexOf('Markdown ist erlaubt')),
+      );
+      expect(ctx.systemPrompt, isNot(contains('<spoken>')));
+    });
+
+    test('Sprechfassung: Markdown nur in der geschriebenen Antwort', () async {
+      final ctx = await _builder(two: true).build(_in(InputSource.voice));
+      expect(ctx.speech, SpeechStyle.twoVersions);
+      const hint = ContextBuilder.twoVersionsHint;
+      final block = hint.indexOf('<spoken>');
+      final written = hint.indexOf('Danach folgt die geschriebene Antwort');
+      expect(block, greaterThanOrEqualTo(0));
+      expect(written, greaterThan(block));
+      // Im Block: kein Markdown; Sprachregeln gelten nur dort.
+      expect(
+        hint.substring(block, written),
+        allOf(
+          contains('ohne Markdown'),
+          contains('gelten nur für diesen Block'),
+        ),
+      );
+      // Danach: Markdown und Tabellen erlaubt.
+      expect(
+        hint.substring(written),
+        contains('darf Markdown und Tabellen nutzen'),
+      );
+      expect(ctx.systemPrompt, contains(hint));
+    });
+  });
+
   group('Stufe 2: Block im Stream', () {
     test('Prompt nennt den Block nur bei Einstellung und Sprache', () async {
       final b = _builder(two: true);

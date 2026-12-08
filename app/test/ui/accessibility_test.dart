@@ -51,7 +51,14 @@ void main() {
     await tester.pumpWidget(themed(const DesignGallery()));
     await tester.pumpAndSettle();
     expect(find.text('Design-System'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Integrationen'), 500);
+    // Die Galerie scrollt senkrecht; Tabellen darin scrollen waagerecht.
+    await tester.scrollUntilVisible(
+      find.text('Integrationen'),
+      500,
+      scrollable: find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+      ),
+    );
     await tester.ensureVisible(find.text('Integrationen'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Integrationen'));

@@ -80,6 +80,17 @@ void main() {
       ['Die Werte.', 'Ende.', restDe],
     ),
     (
+      'de: breite Tabelle mit Fettschrift nur auf dem Bildschirm',
+      'de',
+      '**Verbindungen**\n\n'
+          '| Ab | An | Dauer | Umstiege | Zug | Verspätung |\n'
+          '|:---|:---|---:|---:|---|---|\n'
+          '| 08:02 | 09:10 | 1:08 | 0 | RE 1 | +3 |\n'
+          '| 08:32 | 09:45 | 1:13 | 1 | RB 2 | – |\n\n'
+          'Die erste ist am schnellsten.',
+      ['Verbindungen', 'Die erste ist am schnellsten.', restDe],
+    ),
+    (
       'de: Überschrift, Zitat, Trennlinie, Inline-Code',
       'de',
       '## Ergebnis\n> Alles gut.\n---\nNutze `ls` dafür.',

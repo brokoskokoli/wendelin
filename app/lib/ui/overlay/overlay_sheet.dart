@@ -270,7 +270,7 @@ class OverlaySheet extends StatelessWidget {
         ),
         if (lockedNotice != null) Text(lockedNotice!, style: WText.answer),
         if (request != null) Text('„$request“', style: WText.quote),
-        if (answer != null) AssistantText(answer),
+        if (answer != null) AssistantText(answer, large: true),
       ],
     ];
   }
