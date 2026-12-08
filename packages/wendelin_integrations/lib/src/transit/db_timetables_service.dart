@@ -295,14 +295,19 @@ DateTime parseDbTime(String text, tz.Location zone) {
     throw FormatException('Zeit unlesbar', text);
   }
   int part(int i) => int.parse(text.substring(i, i + 2));
-  return tz.TZDateTime(
+  final local = tz.TZDateTime(
     zone,
     2000 + part(0),
     part(2),
     part(4),
     part(6),
     part(8),
-  ).toUtc();
+  );
+  // A plain UTC DateTime, so values compare equal to other UTC times.
+  return DateTime.fromMillisecondsSinceEpoch(
+    local.millisecondsSinceEpoch,
+    isUtc: true,
+  );
 }
 
 /// The `<station>` elements of a `station` answer.
