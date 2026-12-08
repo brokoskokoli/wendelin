@@ -98,11 +98,12 @@ final class FakeTransitService with FakeFailures implements TransitService {
   }) async {
     _enter('nearbyStops', cancel);
     nearbyCalls.add((lat, lon));
-    double d(TransitStop s) =>
-        (s.lat - lat) * (s.lat - lat) + (s.lon - lon) * (s.lon - lon);
-    return ([
-      ...stops,
-    ]..sort((a, b) => d(a).compareTo(d(b)))).take(limit).toList();
+    double d(TransitStop s) => distanceMeters(lat, lon, s.lat, s.lon);
+    final sorted = [...stops]..sort((a, b) => d(a).compareTo(d(b)));
+    return [
+      for (final (i, s) in sorted.indexed)
+        if (d(s) <= TransitService.nearbyRadiusMeters || i < limit) s,
+    ];
   }
 
   @override

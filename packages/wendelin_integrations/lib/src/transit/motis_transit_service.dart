@@ -4,6 +4,7 @@ import 'package:wendelin_core/wendelin_core.dart';
 import '../common/port_exception.dart';
 import '../web/web_search_backend.dart' show sendForJson;
 import 'motis_json.dart';
+import 'transit_location_port.dart' show distanceMeters, roundCoordinate;
 import 'transit_models.dart';
 import 'transit_service.dart';
 
@@ -110,19 +111,24 @@ final class MotisTransitService implements TransitService {
     CancelToken? cancel,
   }) async {
     cancel?.throwIfCancelled();
-    // Safety net: only rounded coordinates leave the device.
-    final url = _url('$geocodeApi/reverse-geocode', {
-      'place': '${round2(lat)},${round2(lon)}',
-      'type': 'STOP',
-      'numResults': '$limit',
+    // Safety net: only rounded coordinates leave the device; the box around
+    // them depends on nothing else.
+    final box = nearbyBox(roundCoordinate(lat), roundCoordinate(lon));
+    final url = _url('$geocodeApi/map/stops', {
+      'min': '${box.north},${box.west}',
+      'max': '${box.south},${box.east}',
     });
     final stops = await _cached(url, stopsTtl, () async {
       final json = await _get(url, cancel);
       if (json == null) return const <TransitStop>[];
-      return _parse(() => motisStops(json));
+      return _parse(() => motisPlaces(json));
     });
-    double dist(TransitStop s) => roughDistance(lat, lon, s.lat, s.lon);
-    return [...stops]..sort((a, b) => dist(a).compareTo(dist(b)));
+    double dist(TransitStop s) => distanceMeters(lat, lon, s.lat, s.lon);
+    final sorted = [...stops]..sort((a, b) => dist(a).compareTo(dist(b)));
+    return [
+      for (final (i, s) in sorted.indexed)
+        if (dist(s) <= TransitService.nearbyRadiusMeters || i < limit) s,
+    ];
   }
 
   @override

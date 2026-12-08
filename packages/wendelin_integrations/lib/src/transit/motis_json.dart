@@ -18,6 +18,45 @@ List<TransitStop> motisStops(Object json) {
   ];
 }
 
+/// Stops of `/api/v1/map/stops` (MOTIS `Place` objects); places without a
+/// stop id are left out.
+List<TransitStop> motisPlaces(Object json) {
+  if (json is! List<Object?>) throw const FormatException('Liste');
+  return [
+    for (final m in json.map(jsonMap))
+      if (m['stopId'] is String)
+        TransitStop(
+          id: _str(m, 'stopId'),
+          name: _str(m, 'name'),
+          lat: _num(m, 'lat'),
+          lon: _num(m, 'lon'),
+        ),
+  ];
+}
+
+/// Box queried by `nearbyStops` around a rounded point: at least
+/// ±0.015° latitude and ±0.025° longitude, wider in longitude where that is
+/// less than 1.6 km, so every stop within 1.5 km of the point lies inside.
+/// Corners as text with three decimals.
+({String north, String south, String west, String east}) nearbyBox(
+  double lat,
+  double lon,
+) {
+  // In thousandths of a degree, so the corners carry no rounding noise.
+  const dLat = 15;
+  const metresPerDegree = 111320.0;
+  final cos = math.cos(math.min(lat.abs(), 89) * math.pi / 180);
+  final dLon = math.max(25, (1600 * 1000 / (metresPerDegree * cos)).ceil());
+  final la = (lat * 1000).round(), lo = (lon * 1000).round();
+  String f(int v) => (v / 1000).toStringAsFixed(3);
+  return (
+    north: f(math.min(90000, la + dLat)),
+    south: f(math.max(-90000, la - dLat)),
+    west: f(lo - dLon),
+    east: f(lo + dLon),
+  );
+}
+
 TransitItinerary motisItinerary(Map<String, Object?> i) {
   final legs = [for (final l in jsonMaps(i['legs'])) _leg(l)];
   return TransitItinerary(
@@ -178,14 +217,4 @@ String motisTime(DateTime t) {
   String two(int n) => n.toString().padLeft(2, '0');
   return '${u.year.toString().padLeft(4, '0')}-${two(u.month)}-'
       '${two(u.day)}T${two(u.hour)}:${two(u.minute)}:${two(u.second)}Z';
-}
-
-String round2(double v) => v.toStringAsFixed(2);
-
-/// Approximate distance for sorting (equirectangular, fine for a few km).
-double roughDistance(double lat1, double lon1, double lat2, double lon2) {
-  const rad = math.pi / 180;
-  final x = (lon2 - lon1) * rad * math.cos((lat1 + lat2) / 2 * rad);
-  final y = (lat2 - lat1) * rad;
-  return math.sqrt(x * x + y * y);
 }

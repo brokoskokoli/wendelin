@@ -1,0 +1,190 @@
+[
+ {
+  "name": "Testplatz 1",
+  "stopId": "test_core_1",
+  "lat": 53.549,
+  "lon": 9.988,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 2",
+  "stopId": "test_core_2",
+  "lat": 53.549,
+  "lon": 9.9888,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 3",
+  "stopId": "test_core_3",
+  "lat": 53.549,
+  "lon": 9.9896,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 4",
+  "stopId": "test_core_4",
+  "lat": 53.549,
+  "lon": 9.9904,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 5",
+  "stopId": "test_core_5",
+  "lat": 53.549,
+  "lon": 9.9912,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 6",
+  "stopId": "test_core_6",
+  "lat": 53.549,
+  "lon": 9.992,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 7",
+  "stopId": "test_core_7",
+  "lat": 53.5496,
+  "lon": 9.988,
+  "level": 0
+ },
+ {
+  "name": "Großneumarkt",
+  "stopId": "test_target",
+  "lat": 53.5547,
+  "lon": 9.9948,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 8",
+  "stopId": "test_core_8",
+  "lat": 53.5496,
+  "lon": 9.9888,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 9",
+  "stopId": "test_core_9",
+  "lat": 53.5496,
+  "lon": 9.9896,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 10",
+  "stopId": "test_core_10",
+  "lat": 53.5496,
+  "lon": 9.9904,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 11",
+  "stopId": "test_core_11",
+  "lat": 53.5496,
+  "lon": 9.9912,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 12",
+  "stopId": "test_core_12",
+  "lat": 53.5496,
+  "lon": 9.992,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 13",
+  "stopId": "test_core_13",
+  "lat": 53.5502,
+  "lon": 9.988,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 14",
+  "stopId": "test_core_14",
+  "lat": 53.5502,
+  "lon": 9.9888,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 15",
+  "stopId": "test_core_15",
+  "lat": 53.5502,
+  "lon": 9.9896,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 16",
+  "stopId": "test_core_16",
+  "lat": 53.5502,
+  "lon": 9.9904,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 17",
+  "stopId": "test_core_17",
+  "lat": 53.5502,
+  "lon": 9.9912,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 18",
+  "stopId": "test_core_18",
+  "lat": 53.5502,
+  "lon": 9.992,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 19",
+  "stopId": "test_core_19",
+  "lat": 53.5508,
+  "lon": 9.988,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 20",
+  "stopId": "test_core_20",
+  "lat": 53.5508,
+  "lon": 9.9888,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 21",
+  "stopId": "test_core_21",
+  "lat": 53.5508,
+  "lon": 9.9896,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 22",
+  "stopId": "test_core_22",
+  "lat": 53.5508,
+  "lon": 9.9904,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 23",
+  "stopId": "test_core_23",
+  "lat": 53.5508,
+  "lon": 9.9912,
+  "level": 0
+ },
+ {
+  "name": "Testplatz 24",
+  "stopId": "test_core_24",
+  "lat": 53.5508,
+  "lon": 9.992,
+  "level": 0
+ },
+ {
+  "name": "Ohne Halt",
+  "lat": 53.551,
+  "lon": 9.991,
+  "level": 0
+ },
+ {
+  "name": "Ecke",
+  "stopId": "test_corner",
+  "lat": 53.564,
+  "lon": 10.014,
+  "level": 0
+ }
+]

@@ -2,6 +2,7 @@ import 'package:test/test.dart';
 import 'package:wendelin_core/wendelin_core.dart';
 
 import '../src/common/port_exception.dart';
+import '../src/transit/transit_location_port.dart' show distanceMeters;
 import '../src/transit/transit_models.dart';
 import '../src/transit/transit_service.dart';
 
@@ -65,11 +66,21 @@ void _stopTests(
   test('nearbyStops: nächste zuerst', () async {
     final stops = await create().nearbyStops(lat, lon);
     expect(stops, isNotEmpty);
-    double d(TransitStop s) =>
-        (s.lat - lat) * (s.lat - lat) + (s.lon - lon) * (s.lon - lon);
+    double d(TransitStop s) => distanceMeters(lat, lon, s.lat, s.lon);
     for (var i = 1; i < stops.length; i++) {
       expect(d(stops[i]), greaterThanOrEqualTo(d(stops[i - 1]) * 0.999));
     }
+  });
+
+  test('nearbyStops: alle im Umkreis, auch über limit hinaus', () async {
+    final all = await create().nearbyStops(lat, lon, limit: 1000);
+    final few = await create().nearbyStops(lat, lon, limit: 1);
+    double d(TransitStop s) => distanceMeters(lat, lon, s.lat, s.lon);
+    final inRadius = all.where(
+      (s) => d(s) <= TransitService.nearbyRadiusMeters,
+    );
+    expect(few, containsAll(inRadius));
+    expect(few.length, inRadius.isEmpty ? 1 : inRadius.length);
   });
 }
 

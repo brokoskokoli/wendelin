@@ -74,26 +74,76 @@ void main() {
 
   group('nearbyStops', () {
     test(
-      'schickt nur gerundete Koordinaten, sortiert nach Entfernung',
+      'fragt den Rahmen um den gerundeten Punkt, nie genaue Werte',
       () async {
-        final stops = await motis(fixtureClient(seen))
-            .nearbyStops(53.5511, 9.9937);
+        await motis(fixtureClient(seen)).nearbyStops(53.5546, 9.9946);
         final url = seen.single.url;
-        expect(url.path, '/sub/api/v1/reverse-geocode');
+        expect(url.path, '/sub/api/v1/map/stops');
         expect(url.queryParameters, {
-          'place': '53.55,9.99',
-          'type': 'STOP',
-          'numResults': '20',
+          'min': '53.565,9.965',
+          'max': '53.535,10.015',
         });
-        expect(url.toString(), isNot(contains('5511')));
-        expect(url.toString(), isNot(contains('9937')));
-        expect(stops.map((s) => s.name), [
-          'Rathaus',
-          'Jungfernstieg',
-          'Hamburg Hbf',
-        ]);
+        expect(url.toString(), isNot(contains('5546')));
+        expect(url.toString(), isNot(contains('9946')));
       },
     );
+
+    test('Rahmen deckt 1,5 km auch weit im Norden ab', () async {
+      await motis(fixtureClient(seen)).nearbyStops(69.6512, 18.9561);
+      final q = seen.single.url.queryParameters;
+      expect(q['min'], '69.665,18.918');
+      expect(q['max'], '69.635,19.002');
+      // 0,042° Länge sind dort gut 1,6 km.
+      expect(distanceMeters(69.65, 18.96, 69.65, 19.002), greaterThan(1600));
+    });
+
+    test('dichte Innenstadt: mehr als 20 Halte näher am gerundeten Punkt, '
+        'der zur genauen Position nächste ist trotzdem dabei', () async {
+      const exactLat = 53.5546, exactLon = 9.9946;
+      final stops = await motis(fixtureClient(seen))
+          .nearbyStops(roundCoordinate(exactLat), roundCoordinate(exactLon));
+      double fromRounded(TransitStop s) =>
+          distanceMeters(53.55, 9.99, s.lat, s.lon);
+      final target = stops.singleWhere((s) => s.id == 'test_target');
+      final closerToRounded = stops.where(
+        (s) => fromRounded(s) < fromRounded(target),
+      );
+      expect(closerToRounded.length, greaterThan(20));
+      // Nach Entfernung zum gerundeten Punkt sortiert, Orte ohne Halt
+      // fehlen, die Ecke jenseits von 1,5 km fällt über limit weg.
+      expect(stops, hasLength(25));
+      expect(stops.map((s) => s.id), isNot(contains('test_corner')));
+      expect(stops.map((s) => s.name), isNot(contains('Ohne Halt')));
+      for (var i = 1; i < stops.length; i++) {
+        expect(
+          fromRounded(stops[i]),
+          greaterThanOrEqualTo(fromRounded(stops[i - 1])),
+        );
+      }
+      // Die Integration wählt mit der genauen Position den richtigen Halt;
+      // an den Dienst gingen nur gerundete Werte.
+      seen.clear();
+      final integration = TransitIntegration(
+        service: motis(fixtureClient(seen)),
+        location: FakeTransitLocation(
+          const GeoFix(latitude: exactLat, longitude: exactLon),
+        ),
+      );
+      final chosen = await integration.nearestStop(
+        ToolContext(
+          sessionId: 's',
+          clock: FixedClock(DateTime.utc(2026)),
+          locale: 'de-DE',
+          timeZone: 'Europe/Berlin',
+        ),
+      );
+      expect(chosen?.stop.id, 'test_target');
+      expect(chosen?.notes, isEmpty);
+      expect(seen.single.url.queryParameters, {
+        'min': '53.565,9.965',
+        'max': '53.535,10.015',
+      });
+    });
   });
 
   group('plan', () {

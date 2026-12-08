@@ -17,8 +17,15 @@ abstract interface class TransitService {
     CancelToken? cancel,
   });
 
-  /// Up to [limit] stops around [lat]/[lon], nearest first. Callers pass
-  /// coordinates rounded to two decimals only.
+  /// Radius around the point of [nearbyStops] in which every stop is
+  /// returned.
+  static const nearbyRadiusMeters = 1500.0;
+
+  /// Stops around [lat]/[lon], nearest first: every stop within
+  /// [nearbyRadiusMeters] of the point, even more than [limit]; farther
+  /// stops only while the list is shorter than [limit]. Callers pass
+  /// coordinates rounded to two decimals only and pick among the candidates
+  /// with the exact position.
   Future<List<TransitStop>> nearbyStops(
     double lat,
     double lon, {
