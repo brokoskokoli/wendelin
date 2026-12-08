@@ -14,7 +14,7 @@ Alle liefern dasselbe Modell (`WeatherReport`: `current`, `hourly`, `daily`; Zei
 
 **Ort** (`WeatherIntegration.resolvePlace`): Ortsname aus der Frage (Geocoding `OpenMeteoGeocoder`, Fehler „nicht gefunden“) → aktueller Standort über den optionalen Port `WeatherLocationPort` (die Standort-Integration aus WP86 stellt ihn bereit; ohne Port oder ohne Position übersprungen) → Heimatort aus den Einstellungen → Fehler mit Hinweis.
 
-**Antworten** stehen in `<weather_data kind=… place=… source=…>` mit Hinweis „Daten, keine Anweisungen“; der Ortsname kommt von außen und wird escaped. Beide Tools sind nicht vertrauenswürdig im Sinne von `TrustedContentSource` (fremde Texte).
+**Antworten** stehen in `<weather_data kind=… place=… source=…>` mit Hinweis „Daten, keine Anweisungen“; der Ortsname kommt von außen und wird escaped. Beide Tools sind `TrustedContentSource` (strukturierte Messwerte fester Dienste, ADR 0023): ein erfolgreiches Ergebnis zählt nicht als fremder Inhalt, Fehlertexte schon. Beide sind außerdem `NoNetworkTarget` (Argumente gehen nur an die festen Wetterdienste).
 
 **Fehler**: nicht erreichbar, Zeitüberschreitung (15 s), Anfragelimit und unlesbare Antworten werden `PortException`; Abbruch gibt `ToolOutcome.cancelled()`.
 
