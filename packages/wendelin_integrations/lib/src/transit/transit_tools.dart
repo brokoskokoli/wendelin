@@ -458,7 +458,7 @@ final class TransitTrainStatusTool extends IntegrationTool
         summary: 'Zug: ${ellipsize('${entry.category} ${entry.number}', 30)}',
       );
     }
-    return await _status(
+    return _status(
       withRailBoard(departure, entry),
       stop: stop,
       now: now,
