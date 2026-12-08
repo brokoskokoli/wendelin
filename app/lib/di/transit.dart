@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:wendelin_core/wendelin_core.dart';
@@ -60,7 +61,7 @@ final transitLocationPortProvider = Provider<TransitLocationPort?>((ref) {
   if (!ref.watch(transitConfigProvider.select((c) => c.useGps))) return null;
   final port = ref.watch(platformPortsProvider).location;
   if (port == null) return null;
-  return _GatedTransitLocation(port, () {
+  return GatedTransitLocation(port, () {
     final prefs = ref.read(toolPrefsProvider);
     return (
       minimum: prefs.sensitiveMinimum ?? PrivacyLevel.tee,
@@ -69,10 +70,13 @@ final transitLocationPortProvider = Provider<TransitLocationPort?>((ref) {
   });
 });
 
-/// Hands the device position only to targets that may see it; `null`
-/// instead of an error, after [timeout] or when cancelled.
-final class _GatedTransitLocation implements TransitLocationPort {
-  const _GatedTransitLocation(this._port, this._rules);
+/// Hands the device position only to targets that may see it ([rules]:
+/// sensitive minimum, `location` marked as not sensitive); `null` instead
+/// of an error, without permission, after [timeout] or when cancelled.
+@visibleForTesting
+final class GatedTransitLocation implements TransitLocationPort {
+  /// Creates the gate over [port].
+  const GatedTransitLocation(this._port, this._rules);
 
   /// Upper bound for one lookup.
   static const timeout = Duration(seconds: 8);
