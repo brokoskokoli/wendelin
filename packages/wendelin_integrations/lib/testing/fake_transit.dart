@@ -1,6 +1,8 @@
 import 'package:wendelin_core/wendelin_core.dart';
 
 import '../src/common/port_exception.dart';
+import '../src/location/location_port.dart';
+import '../src/transit/transit_location_port.dart';
 import '../src/transit/transit_models.dart';
 import '../src/transit/transit_service.dart';
 import 'fake_failures.dart';
@@ -36,13 +38,28 @@ final class FakeTransitService with FakeFailures implements TransitService {
   Object? error;
 
   /// Arguments of the [plan] calls, in order.
-  final List<({TransitPlace from, TransitPlace to, DateTime? time})> plans = [];
+  final List<
+    ({
+      TransitPlace from,
+      TransitPlace to,
+      DateTime? time,
+      bool arriveBy,
+      int count,
+    })
+  >
+  plans = [];
 
   /// Coordinates passed to [nearbyStops], in order.
   final List<(double, double)> nearbyCalls = [];
 
   /// Mode filters passed to [departures], in order.
   final List<Set<TransitMode>?> departureModes = [];
+
+  /// Arguments of the [departures] calls, in order.
+  final List<
+    ({String stopId, DateTime? time, int count, Set<TransitMode>? modes})
+  >
+  departureCalls = [];
 
   /// Number of calls of [method] (e.g. `'plan'`).
   int calls(String method) => methodCalls.where((m) => m == method).length;
@@ -94,7 +111,13 @@ final class FakeTransitService with FakeFailures implements TransitService {
     CancelToken? cancel,
   }) async {
     _enter('plan', cancel);
-    plans.add((from: from, to: to, time: time));
+    plans.add((
+      from: from,
+      to: to,
+      time: time,
+      arriveBy: arriveBy,
+      count: count,
+    ));
     return itineraries.take(count).toList();
   }
 
@@ -108,6 +131,12 @@ final class FakeTransitService with FakeFailures implements TransitService {
   }) async {
     _enter('departures', cancel);
     departureModes.add(modes);
+    departureCalls.add((
+      stopId: stopId,
+      time: time,
+      count: count,
+      modes: modes,
+    ));
     return (boards[stopId] ?? const []).take(count).toList();
   }
 
@@ -119,5 +148,25 @@ final class FakeTransitService with FakeFailures implements TransitService {
           PortErrorKind.notFound,
           'Fahrt nicht gefunden',
         ));
+  }
+}
+
+/// [TransitLocationPort] with a settable [fix] (`null` = no position); counts
+/// the calls and records the privacy levels asked for.
+final class FakeTransitLocation implements TransitLocationPort {
+  /// Creates the fake.
+  FakeTransitLocation([this.fix]);
+
+  /// Answer of [current].
+  GeoFix? fix;
+
+  /// Privacy levels of the calls, in order.
+  final List<PrivacyLevel?> levels = [];
+
+  @override
+  Future<GeoFix?> current({CancelToken? cancel, PrivacyLevel? level}) async {
+    levels.add(level);
+    if (cancel?.isCancelled ?? false) return null;
+    return fix;
   }
 }
