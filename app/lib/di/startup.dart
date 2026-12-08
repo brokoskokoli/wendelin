@@ -8,6 +8,7 @@ import '../l10n/l10n.dart';
 import '../station/station_prefs.dart';
 import 'app_settings.dart';
 import 'preference_models.dart';
+import 'transit_config.dart';
 import 'weather_config.dart';
 
 /// Settings read once before the first frame.
@@ -28,6 +29,7 @@ final class StartupSettings {
     this.toolPrefs = const ToolPrefs(),
     this.webSearch,
     this.weather = const WeatherConfig(),
+    this.transit = const TransitConfig(),
     this.lists = const [],
     this.obsidian = const ObsidianPrefs(),
     this.secureScreen = false,
@@ -76,6 +78,9 @@ final class StartupSettings {
 
   /// Weather service and home place.
   final WeatherConfig weather;
+
+  /// Service address, home stop and GPS box of „Bahn und Nahverkehr“.
+  final TransitConfig transit;
 
   /// The user's lists.
   final List<ListDefinition> lists;
@@ -130,6 +135,7 @@ final class StartupSettings {
       toolPrefs: await settings.get(AppSettings.toolPrefs) ?? const ToolPrefs(),
       webSearch: await settings.get(AppSettings.webSearch),
       weather: await settings.get(AppSettings.weather) ?? const WeatherConfig(),
+      transit: await settings.get(AppSettings.transit) ?? const TransitConfig(),
       lists: await settings.get(AppSettings.lists) ?? const [],
       obsidian:
           await settings.get(AppSettings.obsidian) ?? const ObsidianPrefs(),

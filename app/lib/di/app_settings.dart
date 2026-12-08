@@ -3,6 +3,7 @@ import 'package:wendelin_storage/wendelin_storage.dart';
 
 import '../station/station_prefs.dart';
 import 'preference_models.dart';
+import 'transit_config.dart';
 import 'weather_config.dart';
 
 /// Settings keys of the app (stored in `SettingsRepository`).
@@ -162,6 +163,16 @@ abstract final class AppSettings {
     decode: (json) {
       if (json is Map<String, Object?>) return WeatherConfig.fromJson(json);
       throw const FormatException('weather.config: Objekt erwartet');
+    },
+  );
+
+  /// Service address, home stop and GPS box of „Bahn und Nahverkehr“.
+  static final transit = SettingKey<TransitConfig>(
+    'transit.config',
+    encode: (c) => c.toJson(),
+    decode: (json) {
+      if (json is Map<String, Object?>) return TransitConfig.fromJson(json);
+      throw const FormatException('transit.config: Objekt erwartet');
     },
   );
 

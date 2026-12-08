@@ -8091,6 +8091,156 @@ abstract class AppLocalizations {
   /// **'API-Token'**
   String get todoistToken;
 
+  /// No description provided for @transitAttribution.
+  ///
+  /// In de, this message translates to:
+  /// **'Fahrplandaten: Transitous und Datenquellen, Kartendaten © OpenStreetMap-Mitwirkende'**
+  String get transitAttribution;
+
+  /// No description provided for @transitAttributionLink.
+  ///
+  /// In de, this message translates to:
+  /// **'transitous.org/sources'**
+  String get transitAttributionLink;
+
+  /// No description provided for @transitAttributionTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Quellen'**
+  String get transitAttributionTitle;
+
+  /// No description provided for @transitGpsDenied.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Zugriff auf den Standort'**
+  String get transitGpsDenied;
+
+  /// No description provided for @transitGpsDeniedDetail.
+  ///
+  /// In de, this message translates to:
+  /// **'In den Android-Einstellungen unter Berechtigungen → Standort erlauben. Bis dahin nimmt Wendelin die Heimathaltestelle.'**
+  String get transitGpsDeniedDetail;
+
+  /// No description provided for @transitGpsOpenSettings.
+  ///
+  /// In de, this message translates to:
+  /// **'Android-Einstellungen'**
+  String get transitGpsOpenSettings;
+
+  /// No description provided for @transitGpsRationale.
+  ///
+  /// In de, this message translates to:
+  /// **'Damit Wendelin Verbindungen und Abfahrten „von hier“ nennen kann, braucht es den Standortzugriff. Android fragt dich gleich danach. Wendelin fragt die Position nur bei einer Frage ohne Haltestelle (nie im Hintergrund), schickt sie nicht an Cloud-Modelle unterhalb deiner Datenschutzstufe und an den Fahrplandienst nur gerundet. „Ungefähr“ reicht.'**
+  String get transitGpsRationale;
+
+  /// No description provided for @transitHomeEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Heimathaltestelle gewählt'**
+  String get transitHomeEmpty;
+
+  /// No description provided for @transitHomeHelp.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird genutzt, wenn du keine Haltestelle nennst und keine GPS-Position verfügbar ist (Haken aus, keine Berechtigung oder kein Empfang).'**
+  String get transitHomeHelp;
+
+  /// No description provided for @transitHomeRemove.
+  ///
+  /// In de, this message translates to:
+  /// **'Entfernen'**
+  String get transitHomeRemove;
+
+  /// No description provided for @transitHomeTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Heimathaltestelle'**
+  String get transitHomeTitle;
+
+  /// No description provided for @transitIntro.
+  ///
+  /// In de, this message translates to:
+  /// **'Haltestelle: aus der Frage, sonst die nächste zur GPS-Position (wenn angehakt), sonst die Heimathaltestelle. Der Fahrplandienst ist kostenlos und braucht keinen Schlüssel.'**
+  String get transitIntro;
+
+  /// No description provided for @transitSearch.
+  ///
+  /// In de, this message translates to:
+  /// **'Suchen'**
+  String get transitSearch;
+
+  /// No description provided for @transitSearchFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Haltestellensuche nicht erreichbar, später erneut.'**
+  String get transitSearchFailed;
+
+  /// No description provided for @transitSearchLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Haltestelle suchen, z. B. Kiel Hbf'**
+  String get transitSearchLabel;
+
+  /// No description provided for @transitSearchNone.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Haltestelle zu „{query}“ gefunden.'**
+  String transitSearchNone(String query);
+
+  /// No description provided for @transitServiceHelp.
+  ///
+  /// In de, this message translates to:
+  /// **'Standard ist Transitous. Eine eigene MOTIS-Instanz geht auch, nur mit https://.'**
+  String get transitServiceHelp;
+
+  /// No description provided for @transitServiceInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte eine Adresse mit https:// eingeben.'**
+  String get transitServiceInvalid;
+
+  /// No description provided for @transitServiceLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Dienst-Adresse'**
+  String get transitServiceLabel;
+
+  /// No description provided for @transitServiceReset.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf Standard zurücksetzen'**
+  String get transitServiceReset;
+
+  /// No description provided for @transitSetupDetail.
+  ///
+  /// In de, this message translates to:
+  /// **'Heimathaltestelle, GPS-Position und Dienst-Adresse festlegen'**
+  String get transitSetupDetail;
+
+  /// No description provided for @transitSetupTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Heimathaltestelle und Dienst'**
+  String get transitSetupTitle;
+
+  /// No description provided for @transitTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Bahn und Nahverkehr'**
+  String get transitTitle;
+
+  /// No description provided for @transitUseGps.
+  ///
+  /// In de, this message translates to:
+  /// **'GPS-Position verwenden'**
+  String get transitUseGps;
+
+  /// No description provided for @transitUseGpsHelp.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur für Fragen ohne Haltestelle. Die Position geht nur ungefähr an den Fahrplandienst, die nächste Haltestelle wählt das Gerät.'**
+  String get transitUseGpsHelp;
+
   /// No description provided for @languageEnglish.
   ///
   /// In de, this message translates to:

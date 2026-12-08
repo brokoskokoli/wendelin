@@ -1600,6 +1600,38 @@
   "todoistStatusUnavailable": "Not available",
   "todoistStatusUnknown": "Unknown",
   "todoistToken": "API token",
+  "transitAttribution": "Timetable data: Transitous and data sources, map data © OpenStreetMap contributors",
+  "transitAttributionLink": "transitous.org/sources",
+  "transitAttributionTitle": "Sources",
+  "transitGpsDenied": "No access to the location",
+  "transitGpsDeniedDetail": "Allow it in the Android settings under Permissions → Location. Until then Wendelin uses the home stop.",
+  "transitGpsOpenSettings": "Android settings",
+  "transitGpsRationale": "For Wendelin to name connections and departures “from here”, it needs location access. Android will ask you right after this. Wendelin reads the position only for a question without a stop (never in the background), does not send it to cloud models below your privacy level and sends it to the timetable service only rounded. “Approximate” is enough.",
+  "transitHomeEmpty": "No home stop chosen",
+  "transitHomeHelp": "Used when you name no stop and no GPS position is available (box unticked, no permission or no signal).",
+  "transitHomeRemove": "Remove",
+  "transitHomeTitle": "Home stop",
+  "transitIntro": "Stop: from the question, else the one nearest to the GPS position (if ticked), else the home stop. The timetable service is free and needs no key.",
+  "transitSearch": "Search",
+  "transitSearchFailed": "Stop search unreachable, try again later.",
+  "transitSearchLabel": "Search a stop, e.g. Kiel Hbf",
+  "transitSearchNone": "No stop found for “{query}”.",
+  "@transitSearchNone": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "transitServiceHelp": "Default is Transitous. An own MOTIS instance works too, https:// only.",
+  "transitServiceInvalid": "Please enter an address starting with https://.",
+  "transitServiceLabel": "Service address",
+  "transitServiceReset": "Reset to default",
+  "transitSetupDetail": "Set home stop, GPS position and service address",
+  "transitSetupTitle": "Home stop and service",
+  "transitTitle": "Trains and public transport",
+  "transitUseGps": "Use GPS position",
+  "transitUseGpsHelp": "Only for questions without a stop. The timetable service gets only an approximate position; the device picks the nearest stop.",
   "languageEnglish": "English",
   "languageFrench": "Français",
   "languageGerman": "Deutsch",

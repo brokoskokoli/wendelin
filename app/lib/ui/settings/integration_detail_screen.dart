@@ -82,6 +82,7 @@ class IntegrationDetailScreen extends ConsumerWidget {
         title: switch (id) {
           'web' => context.l10n.integrationDetailSetUpSearch,
           'weather' => context.l10n.weatherSetupTitle,
+          'transit' => context.l10n.transitSetupTitle,
           'lists' || 'tasks' => context.l10n.integrationDetailManageLists,
           'obsidian' => context.l10n.integrationDetailVaultDaily,
           'bring' => context.l10n.integrationDetailBringAccount,
@@ -96,6 +97,7 @@ class IntegrationDetailScreen extends ConsumerWidget {
         detail: switch (id) {
           'web' => context.l10n.integrationDetailNoSearch,
           'weather' => context.l10n.weatherSetupDetail,
+          'transit' => context.l10n.transitSetupDetail,
           'memory' => context.l10n.integrationDetailMemoryHint,
           _ => null,
         },

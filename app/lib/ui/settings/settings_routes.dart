@@ -7,6 +7,7 @@ String? setupPageFor(String id) => switch (id) {
   'obsidian' => AppRoutes.obsidian,
   'web' => AppRoutes.webSearch,
   'weather' => AppRoutes.weather,
+  'transit' => AppRoutes.transit,
   'bring' => AppRoutes.bring,
   'todoist' => AppRoutes.todoist,
   'gtasks' => AppRoutes.googleTasks,

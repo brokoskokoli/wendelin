@@ -4737,6 +4737,93 @@ class AppLocalizationsFr extends AppLocalizations {
   String get todoistToken => 'Jeton d’API';
 
   @override
+  String get transitAttribution =>
+      'Données horaires : Transitous et sources de données, données cartographiques © contributeurs OpenStreetMap';
+
+  @override
+  String get transitAttributionLink => 'transitous.org/sources';
+
+  @override
+  String get transitAttributionTitle => 'Sources';
+
+  @override
+  String get transitGpsDenied => 'Pas d’accès à la position';
+
+  @override
+  String get transitGpsDeniedDetail =>
+      'Autorisez-le dans les paramètres Android sous Autorisations → Position. En attendant, Wendelin utilise l’arrêt de résidence.';
+
+  @override
+  String get transitGpsOpenSettings => 'Paramètres Android';
+
+  @override
+  String get transitGpsRationale =>
+      'Pour que Wendelin puisse indiquer les correspondances et les départs « d’ici », il a besoin de l’accès à la position. Android vous le demandera juste après. Wendelin ne lit la position que pour une question sans arrêt (jamais en arrière-plan), ne l’envoie pas aux modèles cloud en dessous de votre niveau de confidentialité et ne l’envoie au service d’horaires qu’arrondie. « Approximative » suffit.';
+
+  @override
+  String get transitHomeEmpty => 'Aucun arrêt de résidence choisi';
+
+  @override
+  String get transitHomeHelp =>
+      'Utilisé lorsque vous ne nommez aucun arrêt et qu’aucune position GPS n’est disponible (case décochée, pas d’autorisation ou pas de signal).';
+
+  @override
+  String get transitHomeRemove => 'Supprimer';
+
+  @override
+  String get transitHomeTitle => 'Arrêt de résidence';
+
+  @override
+  String get transitIntro =>
+      'Arrêt : celui de la question, sinon le plus proche de la position GPS (si cochée), sinon l’arrêt de résidence. Le service d’horaires est gratuit et sans clé.';
+
+  @override
+  String get transitSearch => 'Rechercher';
+
+  @override
+  String get transitSearchFailed =>
+      'Recherche d’arrêts injoignable, réessayez plus tard.';
+
+  @override
+  String get transitSearchLabel => 'Rechercher un arrêt, p. ex. Kiel Hbf';
+
+  @override
+  String transitSearchNone(String query) {
+    return 'Aucun arrêt trouvé pour « $query ».';
+  }
+
+  @override
+  String get transitServiceHelp =>
+      'Par défaut Transitous. Une instance MOTIS personnelle fonctionne aussi, uniquement en https://.';
+
+  @override
+  String get transitServiceInvalid =>
+      'Saisissez une adresse commençant par https://.';
+
+  @override
+  String get transitServiceLabel => 'Adresse du service';
+
+  @override
+  String get transitServiceReset => 'Rétablir la valeur par défaut';
+
+  @override
+  String get transitSetupDetail =>
+      'Définir l’arrêt de résidence, la position GPS et l’adresse du service';
+
+  @override
+  String get transitSetupTitle => 'Arrêt de résidence et service';
+
+  @override
+  String get transitTitle => 'Trains et transports en commun';
+
+  @override
+  String get transitUseGps => 'Utiliser la position GPS';
+
+  @override
+  String get transitUseGpsHelp =>
+      'Uniquement pour les questions sans arrêt. Le service d’horaires ne reçoit qu’une position approximative ; l’appareil choisit l’arrêt le plus proche.';
+
+  @override
   String get languageEnglish => 'English';
 
   @override

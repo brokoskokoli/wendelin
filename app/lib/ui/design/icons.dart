@@ -112,6 +112,14 @@ abstract final class WIcons {
     '12 10 C15 13, 18 13, 21 10" $_s/>',
   );
 
+  /// Zug (Bahn und Nahverkehr).
+  static const train = WIconData._(
+    '<rect x="6" y="3.5" width="12" height="14" rx="3" $_s/>'
+    '<path d="M6 11 L18 11 M9 20.5 L10.5 17.5 M15 20.5 L13.5 17.5" $_sj/>'
+    '<circle cx="9.5" cy="14.3" r="0.9" fill="#000"/>'
+    '<circle cx="14.5" cy="14.3" r="0.9" fill="#000"/>',
+  );
+
   /// Person (Kontakte).
   static const person = WIconData._(
     '<circle cx="12" cy="9" r="3.5" $_s/>'
