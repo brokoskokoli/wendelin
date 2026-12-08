@@ -11,6 +11,7 @@ const _ids = [
   'station',
   'tasks',
   'todoist',
+  'transit',
   'waze',
   'weather',
   'web',
@@ -61,6 +62,10 @@ void main() {
       ('Turn the fan on', 'en', 'ha'),
       ('Fan on in the bedroom', 'en', 'ha'),
       ('Schick Anna eine Nachricht', 'de', 'contacts'),
+      ('Wann fährt der nächste Zug nach Hamburg?', 'de', 'transit'),
+      ('Abfahrten am Hauptbahnhof', 'de', 'transit'),
+      ('When is the next train to Leeds?', 'en', 'transit'),
+      ('Prochain train pour Lyon', 'fr', 'transit'),
     ];
     for (final (text, lang, id) in cases) {
       test('„$text“ ($lang) → $id', () {
@@ -90,6 +95,9 @@ void main() {
         ('Gibt es Nachrichten?', 'de', 'contacts'),
         ('Die Rufbereitschaft', 'de', 'contacts'),
         ('Wir müssen uns treffen', 'de', 'calendar'),
+        ('Je suis en train de cuisiner', 'fr', 'transit'),
+        ('Kein Zugang zum Konto', 'de', 'transit'),
+        ('Our business plan', 'en', 'transit'),
       ];
       for (final (text, lang, id) in neg) {
         expect(

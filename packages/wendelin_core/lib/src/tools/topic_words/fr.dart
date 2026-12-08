@@ -77,6 +77,12 @@ const topicWordsFr = <String, List<String>>{
     'todoist', 'tache', 'a faire', 'echeance', 'en retard', 'todo', //
     'rappelle', 'projet',
   ],
+  'transit': [
+    'le train', 'mon train', 'train pour', 'prochain train', 'gare', //
+    'horaire', 'correspondance', 'quai', 'transports en commun', 'metro',
+    'tramway', 'le bus', 'prochain bus', 'arret de bus', 'tgv',
+    'prochain depart',
+  ],
   'waze': [
     'itineraire', 'naviguer', 'navigation', 'carte', 'trajet', //
     'comment aller', 'va a', 'distance', 'google maps', 'a quelle distance',

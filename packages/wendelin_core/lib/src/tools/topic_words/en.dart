@@ -113,6 +113,11 @@ const topicWordsEn = <String, List<String>>{
     'remind', //
     'project',
   ],
+  'transit': [
+    'the train', 'my train', 'train to', 'next train', 'train station', //
+    'railway', 'departure', 'timetable', 'public transport', 'transit',
+    'subway', 'tram', 'the bus', 'bus to', 'next bus', 'bus stop',
+  ],
   'waze': [
     'route', 'navigate', 'navigation', 'map', 'directions', //
     'how do i get', 'drive to', 'distance', 'google maps', 'how far',

@@ -85,6 +85,12 @@ const topicWordsDe = <String, List<String>>{
     'todoist', 'aufgabe', 'faellig', 'uberfaellig', 'todo', 'to do', //
     'erledigen', 'erinner', 'projekt',
   ],
+  'transit': [
+    'bahn', 'abfahrt', 'fahrplan', 'zugverbindung', 'umsteig', 'gleis', //
+    'verspatung', 'haltestelle', 'nahverkehr', 'opnv', 'regionalbahn',
+    'strassenbahn', 'der zug', 'mein zug', 'zug nach', 'nachste zug',
+    'der bus', 'bus nach', 'buslinie', 'ice nach',
+  ],
   'waze': [
     'route', 'navigier', 'navigation', 'karte', 'wegbeschreibung', //
     'wie komme ich', 'weg nach', 'fahr nach', 'anfahrt', 'entfernung',
