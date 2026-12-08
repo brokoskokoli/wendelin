@@ -1,0 +1,30 @@
+[
+  {
+    "type": "STOP",
+    "tokens": [[0, 11]],
+    "name": "Hamburg Hbf",
+    "id": "de-DELFI_de:02000:10950",
+    "lat": 53.553032,
+    "lon": 10.006908,
+    "country": "DE",
+    "tz": "Europe/Berlin",
+    "areas": [{"name": "Hamburg", "adminLevel": 4, "matched": true, "default": true}],
+    "score": 0.98,
+    "modes": ["HIGHSPEED_RAIL", "LONG_DISTANCE", "REGIONAL_RAIL", "SUBURBAN", "SUBWAY", "BUS"],
+    "importance": 0.97
+  },
+  {
+    "type": "STOP",
+    "tokens": [[0, 7]],
+    "name": "Hamburg Dammtor",
+    "id": "de-DELFI_de:02000:10951",
+    "lat": 53.560751,
+    "lon": 9.989566,
+    "country": "DE",
+    "tz": "Europe/Berlin",
+    "areas": [{"name": "Hamburg", "adminLevel": 4, "matched": true, "default": true}],
+    "score": 0.71,
+    "modes": ["LONG_DISTANCE", "REGIONAL_RAIL", "SUBURBAN"],
+    "importance": 0.66
+  }
+]

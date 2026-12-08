@@ -1,0 +1,123 @@
+import 'package:wendelin_core/wendelin_core.dart';
+
+import '../src/common/port_exception.dart';
+import '../src/transit/transit_models.dart';
+import '../src/transit/transit_service.dart';
+import 'fake_failures.dart';
+
+/// Scripted [TransitService]: answers from prepared data, counts the calls
+/// ([methodCalls]) and throws injected failures ([failNext], [error]).
+final class FakeTransitService with FakeFailures implements TransitService {
+  /// Creates the fake with prepared answers.
+  FakeTransitService({
+    Iterable<TransitStop> stops = const [],
+    Iterable<TransitItinerary> itineraries = const [],
+    Map<String, List<TransitDeparture>> boards = const {},
+    Map<String, TransitTrip> trips = const {},
+    this.error,
+  }) : stops = [...stops],
+       itineraries = [...itineraries],
+       boards = {...boards},
+       trips = {...trips};
+
+  /// Stops for [findStops] (name contains the query) and [nearbyStops].
+  final List<TransitStop> stops;
+
+  /// Answer of every [plan] call (cut to `count`).
+  final List<TransitItinerary> itineraries;
+
+  /// Departure boards by stop id; unknown stops give an empty list.
+  final Map<String, List<TransitDeparture>> boards;
+
+  /// Trips by trip id; unknown ids throw `PortException(notFound)`.
+  final Map<String, TransitTrip> trips;
+
+  /// If set, every call throws it.
+  Object? error;
+
+  /// Arguments of the [plan] calls, in order.
+  final List<({TransitPlace from, TransitPlace to, DateTime? time})> plans = [];
+
+  /// Coordinates passed to [nearbyStops], in order.
+  final List<(double, double)> nearbyCalls = [];
+
+  /// Mode filters passed to [departures], in order.
+  final List<Set<TransitMode>?> departureModes = [];
+
+  /// Number of calls of [method] (e.g. `'plan'`).
+  int calls(String method) => methodCalls.where((m) => m == method).length;
+
+  void _enter(String method, CancelToken? cancel) {
+    cancel?.throwIfCancelled();
+    enter(method);
+    if (error != null) throw error!;
+  }
+
+  @override
+  Future<List<TransitStop>> findStops(
+    String query, {
+    int limit = 5,
+    CancelToken? cancel,
+  }) async {
+    _enter('findStops', cancel);
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return const [];
+    return stops
+        .where((s) => s.name.toLowerCase().contains(q))
+        .take(limit)
+        .toList();
+  }
+
+  @override
+  Future<List<TransitStop>> nearbyStops(
+    double lat,
+    double lon, {
+    int limit = 20,
+    CancelToken? cancel,
+  }) async {
+    _enter('nearbyStops', cancel);
+    nearbyCalls.add((lat, lon));
+    double d(TransitStop s) =>
+        (s.lat - lat) * (s.lat - lat) + (s.lon - lon) * (s.lon - lon);
+    return ([
+      ...stops,
+    ]..sort((a, b) => d(a).compareTo(d(b)))).take(limit).toList();
+  }
+
+  @override
+  Future<List<TransitItinerary>> plan({
+    required TransitPlace from,
+    required TransitPlace to,
+    DateTime? time,
+    bool arriveBy = false,
+    int count = 3,
+    CancelToken? cancel,
+  }) async {
+    _enter('plan', cancel);
+    plans.add((from: from, to: to, time: time));
+    return itineraries.take(count).toList();
+  }
+
+  @override
+  Future<List<TransitDeparture>> departures(
+    String stopId, {
+    DateTime? time,
+    int count = 10,
+    Set<TransitMode>? modes,
+    CancelToken? cancel,
+  }) async {
+    _enter('departures', cancel);
+    departureModes.add(modes);
+    return (boards[stopId] ?? const []).take(count).toList();
+  }
+
+  @override
+  Future<TransitTrip> trip(String tripId, {CancelToken? cancel}) async {
+    _enter('trip', cancel);
+    return trips[tripId] ??
+        (throw const PortException(
+          PortErrorKind.notFound,
+          'Fahrt nicht gefunden',
+        ));
+  }
+}

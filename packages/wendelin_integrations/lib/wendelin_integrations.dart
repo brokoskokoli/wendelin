@@ -33,6 +33,7 @@ export 'obsidian.dart';
 export 'spotify.dart';
 export 'station.dart';
 export 'todoist.dart';
+export 'transit.dart';
 export 'user.dart';
 export 'weather.dart';
 export 'web.dart';

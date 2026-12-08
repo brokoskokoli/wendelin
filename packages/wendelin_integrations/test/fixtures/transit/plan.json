@@ -1,0 +1,113 @@
+{
+  "requestParameters": {},
+  "debugOutput": {},
+  "from": {"name": "Hamburg Hbf", "stopId": "de-DELFI_de:02000:10950", "lat": 53.553032, "lon": 10.006908, "vertexType": "TRANSIT"},
+  "to": {"name": "Berlin Hbf", "stopId": "de-DELFI_de:11000:900003201", "lat": 52.525083, "lon": 13.369402, "vertexType": "TRANSIT"},
+  "direct": [],
+  "itineraries": [
+    {
+      "id": "it-1",
+      "duration": 7140,
+      "startTime": "2026-12-08T13:15:00Z",
+      "endTime": "2026-12-08T15:14:00Z",
+      "transfers": 0,
+      "legs": [
+        {
+          "mode": "WALK",
+          "from": {"name": "Hamburg Hbf", "stopId": "de-DELFI_de:02000:10950", "lat": 53.553032, "lon": 10.006908, "vertexType": "TRANSIT"},
+          "to": {"name": "Hamburg Hbf", "stopId": "de-DELFI_de:02000:10950:7", "lat": 53.552800, "lon": 10.007100, "vertexType": "TRANSIT", "track": "7"},
+          "duration": 120,
+          "startTime": "2026-12-08T13:15:00Z",
+          "endTime": "2026-12-08T13:17:00Z",
+          "scheduledStartTime": "2026-12-08T13:15:00Z",
+          "scheduledEndTime": "2026-12-08T13:17:00Z",
+          "realTime": false,
+          "scheduled": true,
+          "distance": 110.5,
+          "legGeometry": {"points": "", "precision": 6, "length": 0}
+        },
+        {
+          "mode": "HIGHSPEED_RAIL",
+          "from": {"name": "Hamburg Hbf", "stopId": "de-DELFI_de:02000:10950:7", "lat": 53.552800, "lon": 10.007100, "vertexType": "TRANSIT", "track": "7", "scheduledTrack": "", "departure": "2026-12-08T13:17:00Z", "scheduledDeparture": "2026-12-08T13:12:00Z"},
+          "to": {"name": "Berlin Hbf", "stopId": "de-DELFI_de:11000:900003201:14", "lat": 52.525083, "lon": 13.369402, "vertexType": "TRANSIT", "track": "14", "arrival": "2026-12-08T15:14:00Z", "scheduledArrival": "2026-12-08T15:03:00Z"},
+          "duration": 7020,
+          "startTime": "2026-12-08T13:17:00Z",
+          "endTime": "2026-12-08T15:14:00Z",
+          "scheduledStartTime": "2026-12-08T13:12:00Z",
+          "scheduledEndTime": "2026-12-08T15:03:00Z",
+          "realTime": true,
+          "scheduled": true,
+          "headsign": "München Hbf",
+          "tripFrom": {"name": "Hamburg-Altona", "lat": 53.552, "lon": 9.935},
+          "tripTo": {"name": "München Hbf", "lat": 48.140, "lon": 11.558},
+          "routeShortName": "ICE 603",
+          "tripShortName": "603",
+          "displayName": "ICE 603",
+          "tripId": "20261208_14:05_de-DELFI_ICE603",
+          "agencyName": "DB Fernverkehr AG",
+          "agencyUrl": "https://www.bahn.de",
+          "agencyId": "db-fv",
+          "routeId": "ice-603",
+          "cancelled": false,
+          "legGeometry": {"points": "", "precision": 6, "length": 0}
+        }
+      ]
+    },
+    {
+      "id": "it-2",
+      "duration": 10380,
+      "startTime": "2026-12-08T13:38:00Z",
+      "endTime": "2026-12-08T16:31:00Z",
+      "transfers": 1,
+      "legs": [
+        {
+          "mode": "REGIONAL_RAIL",
+          "from": {"name": "Hamburg Hbf", "stopId": "de-DELFI_de:02000:10950:12", "lat": 53.5528, "lon": 10.0071, "track": "12", "scheduledTrack": "12", "departure": "2026-12-08T13:38:00Z", "scheduledDeparture": "2026-12-08T13:38:00Z"},
+          "to": {"name": "Büchen", "stopId": "de-DELFI_de:01053:8000059:2", "lat": 53.4783, "lon": 10.6216, "track": "2", "arrival": "2026-12-08T14:12:00Z", "scheduledArrival": "2026-12-08T14:12:00Z"},
+          "duration": 2040,
+          "startTime": "2026-12-08T13:38:00Z",
+          "endTime": "2026-12-08T14:12:00Z",
+          "scheduledStartTime": "2026-12-08T13:38:00Z",
+          "scheduledEndTime": "2026-12-08T14:12:00Z",
+          "realTime": false,
+          "scheduled": true,
+          "headsign": "Büchen",
+          "displayName": "RB 31",
+          "routeShortName": "RB31",
+          "tripShortName": "21422",
+          "tripId": "20261208_14:38_de-DELFI_RB31",
+          "agencyName": "erixx Holstein",
+          "agencyUrl": "https://www.erixx.de",
+          "agencyId": "erixx",
+          "routeId": "rb31",
+          "legGeometry": {"points": "", "precision": 6, "length": 0}
+        },
+        {
+          "mode": "REGIONAL_RAIL",
+          "from": {"name": "Büchen", "stopId": "de-DELFI_de:01053:8000059:1", "lat": 53.4783, "lon": 10.6216, "track": "1", "departure": "2026-12-08T14:20:00Z", "scheduledDeparture": "2026-12-08T14:20:00Z"},
+          "to": {"name": "Berlin Hbf", "stopId": "de-DELFI_de:11000:900003201:2", "lat": 52.5251, "lon": 13.3694, "track": "2", "arrival": "2026-12-08T16:31:00Z", "scheduledArrival": "2026-12-08T16:29:00Z"},
+          "duration": 7860,
+          "startTime": "2026-12-08T14:20:00Z",
+          "endTime": "2026-12-08T16:31:00Z",
+          "scheduledStartTime": "2026-12-08T14:20:00Z",
+          "scheduledEndTime": "2026-12-08T16:29:00Z",
+          "realTime": true,
+          "scheduled": true,
+          "headsign": "Berlin Ostbahnhof",
+          "displayName": "RE 8",
+          "routeShortName": "RE8",
+          "tripShortName": "4313",
+          "tripId": "20261208_15:20_de-DELFI_RE8",
+          "agencyName": "ODEG",
+          "agencyUrl": "https://www.odeg.de",
+          "agencyId": "odeg",
+          "routeId": "re8",
+          "cancelled": false,
+          "legGeometry": {"points": "", "precision": 6, "length": 0}
+        }
+      ]
+    }
+  ],
+  "previousPageCursor": "p",
+  "nextPageCursor": "n"
+}

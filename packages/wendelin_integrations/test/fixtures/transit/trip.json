@@ -1,0 +1,36 @@
+{
+  "id": "trip-1",
+  "duration": 9000,
+  "startTime": "2026-12-08T12:46:00Z",
+  "endTime": "2026-12-08T15:16:00Z",
+  "transfers": 0,
+  "legs": [
+    {
+      "mode": "HIGHSPEED_RAIL",
+      "from": {"name": "Hamburg Hbf", "stopId": "de-DELFI_de:02000:10950:7", "lat": 53.5528, "lon": 10.0071, "track": "7", "scheduledTrack": "", "departure": "2026-12-08T13:21:00Z", "scheduledDeparture": "2026-12-08T12:52:00Z"},
+      "to": {"name": "Berlin Ostbahnhof", "stopId": "de-DELFI_de:11000:900120005:5", "lat": 52.5103, "lon": 13.4349, "track": "5", "arrival": "2026-12-08T15:16:00Z", "scheduledArrival": "2026-12-08T14:59:00Z"},
+      "intermediateStops": [
+        {"name": "Ludwigslust", "stopId": "de-DELFI_de:13076:8010216:1", "lat": 53.3307, "lon": 11.4970, "track": "1", "arrival": "2026-12-08T13:58:00Z", "scheduledArrival": "2026-12-08T13:34:00Z", "departure": "2026-12-08T14:00:00Z", "scheduledDeparture": "2026-12-08T13:36:00Z"},
+        {"name": "Berlin-Spandau", "stopId": "de-DELFI_de:11000:900029101:4", "lat": 52.5345, "lon": 13.1969, "arrival": "2026-12-08T14:51:00Z", "scheduledArrival": "2026-12-08T14:33:00Z", "departure": "2026-12-08T14:53:00Z", "scheduledDeparture": "2026-12-08T14:35:00Z", "cancelled": true},
+        {"name": "Berlin Hbf", "stopId": "de-DELFI_de:11000:900003201:14", "lat": 52.5251, "lon": 13.3694, "track": "14", "arrival": "2026-12-08T15:03:00Z", "scheduledArrival": "2026-12-08T14:45:00Z", "departure": "2026-12-08T15:06:00Z", "scheduledDeparture": "2026-12-08T14:48:00Z"}
+      ],
+      "duration": 9000,
+      "startTime": "2026-12-08T13:21:00Z",
+      "endTime": "2026-12-08T15:16:00Z",
+      "scheduledStartTime": "2026-12-08T12:52:00Z",
+      "scheduledEndTime": "2026-12-08T14:59:00Z",
+      "realTime": true,
+      "scheduled": true,
+      "headsign": "Berlin Ostbahnhof",
+      "displayName": "ICE 1022",
+      "routeShortName": "ICE 1022",
+      "tripShortName": "1022",
+      "tripId": "20261208_12:46_de-DELFI_ICE1022",
+      "agencyName": "DB Fernverkehr AG",
+      "agencyUrl": "https://www.bahn.de",
+      "agencyId": "db-fv",
+      "routeId": "ice-1022",
+      "cancelled": false
+    }
+  ]
+}

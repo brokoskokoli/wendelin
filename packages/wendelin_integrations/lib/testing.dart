@@ -4,7 +4,7 @@
 /// `memoryStoreContract`, `webSearchBackendContract`, `listFilePortContract`,
 /// `vaultPortContract`, `noteIndexPortContract`, `bringApiContract`, `haApiContract`,
 /// `httpToolSecretsContract`, `appPresencePortContract`, `torchPortContract`,
-/// `mediaControlPortContract`).
+/// `mediaControlPortContract`, `transitServiceContract`).
 ///
 /// Depends on `package:test`; import it only from tests.
 library;
@@ -23,6 +23,7 @@ export 'testing/memory_store_contract.dart';
 export 'testing/note_index_port_contract.dart';
 export 'testing/station_port_contract.dart';
 export 'testing/torch_port_contract.dart';
+export 'testing/transit_service_contract.dart';
 export 'testing/vault_port_contract.dart';
 export 'testing/weather_service_contract.dart';
 export 'testing/web_search_backend_contract.dart';
