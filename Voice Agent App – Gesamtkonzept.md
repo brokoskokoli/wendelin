@@ -296,6 +296,7 @@ Alle Integrationen sind einzeln aktivierbar; die Tabelle zeigt die Tools, die Um
 | Nachrichten und Anrufe | `sms__compose` (e), `phone__call` (e) | Vorschau-Popup in der App (Kontakt, editierbarer Text), wird vorgelesen; ausgeführt erst nach Tipp oder gesprochener Bestätigung, bei gesperrtem Gerät nie; undeutliche Antwort führt nicht aus (K49) | umgesetzt |
 | Standort und Navigation | `location__current` (r), `location__navigate_to` (w), `location__distance_to` (r) | Android `LocationManager` (kein Fused Location, K7); Geo-Intents bzw. Karten-URLs; `location__distance_to` nimmt das Ziel als Text „lat,lon“; Wetter und Meer nutzen die Geräteposition nur mit dem Haken „GPS-Position verwenden“ auf ihrer Einstellungsseite (unabhängig von dieser Integration) und nur bei erfüllter Datenschutz-Mindeststufe, Koordinaten auf 2 Nachkommastellen (K67) | umgesetzt |
 | Google Maps (K15) | `maps__navigate` (w), `maps__search_place` (r) | Adapter auf die Google-Maps-App per Intent (`google.navigation:`/Maps-URLs), nur wenn installiert (App-Erkennung, K7: keine Play-Services-Pflicht); ohne Google Maps übernimmt `location__navigate_to` mit `geo:`-Intent (Organic Maps, OsmAnd), ohne Routenführung; `maps__route_info` entfällt (ohne Google-API-Key nicht machbar, K67). `maps__navigate` hat den Parameter `app` (Google Maps oder Waze); Waze ist eine eigene Integration ohne eigene Werkzeuge (Einstellung „Navigations-App“, kein stiller Rückfall auf die andere App, Waze nur Auto, K133) | umgesetzt |
+| Bahn und Nahverkehr | `transit__connections` (r), `transit__departures` (r), `transit__train_status` (r) | Offene Transitous-API (MOTIS), Adresse änderbar, ohne Schlüssel, ohne Google-Dienste (K7); Ort aus der Frage, sonst GPS (nur mit Haken, nur gerundet an den Dienst, nächste Haltestelle auf dem Gerät), sonst Heimathaltestelle; Quellenangabe in den Einstellungen | umgesetzt |
 | Taschenlampe (K16) | `flashlight__on` (w), `flashlight__off` (w), `flashlight__toggle` (w) | `CameraManager.setTorchMode` (ohne Kamera-Berechtigung, ohne Google-Dienste); Undo = Gegenschalten; ohne Bestätigung, auch auf dem Sperrbildschirm ohne Entsperren (K16): das Overlay hört zu und schaltet lokal über Policy und Executor; ein Modell läuft gesperrt nur mit den dort erlaubten Tools, ohne Namen, Verlauf und Sitzung, sonst „Bitte entsperre das Telefon“ (K30, K123); Gnadenfrist nach dem Entsperren 1,5 s, eine gemerkte Anfrage gilt 30 s und wird nur gesperrt-ohne-Lauf nach dem Entsperren vorgelesen (K92, K123) | umgesetzt |
 | Apps und Links | `open_app` (w), `open_url` (w) | Intents; Liste erlaubter Apps einstellbar | offen |
 | Aufgaben | `tasks__add` (w), `tasks__list` (r), `tasks__complete` (w) | Auf Basis der Listen (Obsidian-Tasks-Format mit Fälligkeit/Priorität, Uhrzeit `⏰ HH:MM`), Einstellung „Standard-Aufgabenliste“; Todoist (API-Token) und Google Tasks (OAuth) als eigene Integrationen (K51, K61) | umgesetzt |
@@ -312,6 +313,14 @@ Alle Integrationen sind einzeln aktivierbar; die Tabelle zeigt die Tools, die Um
 - Keine sensiblen Kategorien (Gesundheit, Finanzen, Zugangsdaten) automatisch speichern; Passwörter und Kartennummern werden gar nicht gespeichert.
 
 **Kalender-Hinweis**: Neue Termine landen standardmäßig im vom Nutzer gewählten Standardkalender; Zeitzone ist die Gerätezeitzone, außer der Nutzer nennt eine andere.
+
+**Bahn und Nahverkehr im Detail**
+
+- Dienst: offene MOTIS-API von Transitous (`https://api.transitous.org`), ohne Schlüssel; eine eigene MOTIS-Instanz ist in den Einstellungen eintragbar (nur `https://`).
+- Haltestelle: aus der Frage, sonst die nächste zur GPS-Position, sonst die Heimathaltestelle (Abfahrten und Zugstatus: erst Heimathaltestelle, dann GPS). GPS nur mit dem Haken „GPS-Position verwenden“ (Berechtigung beim Anhaken), bei jeder Frage neu und nur, wenn das Ziel der Frage die Mindeststufe für sensible Daten erreicht.
+- An Dritte (den Fahrplandienst) gehen Suchtexte, Haltestellen, Uhrzeit, Zugnummer und höchstens eine auf zwei Nachkommastellen gerundete Position; die nächste Haltestelle wählt das Gerät. Die Tools sind nicht `sensitive` (Start und Ziel sind der Zweck der Frage), die Position selbst bleibt geschützt.
+- Quellenpflicht: Die Einstellungsseite nennt Transitous und die Datenquellen mit Link auf transitous.org/sources sowie die OpenStreetMap-Mitwirkenden.
+- Grenzen: keine Suche nach einer Zugnummer ohne Bahnhof (der Zug wird in der Abfahrtstafel eines Bahnhofs gesucht); Gleiswechsel nur, wo die Daten sie enthalten (in Deutschland die DB-Abfahrtstafel).
 
 ## MCP-Integration
 
