@@ -163,101 +163,13 @@ class _TransitState extends ConsumerState<TransitScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final config = ref.watch(transitConfigProvider);
-    final home = config.homeStop;
     return SettingsPage(
       title: l.transitTitle,
       intro: l.transitIntro,
       children: [
-        SettingsSection(
-          title: l.transitHomeTitle,
-          children: [
-            SettingsRow(
-              key: const ValueKey('transitHomeStop'),
-              title: home?.name ?? l.transitHomeEmpty,
-              trailing: home == null
-                  ? null
-                  : TextButton(
-                      key: const ValueKey('transitHomeRemove'),
-                      onPressed: () => unawaited(
-                        _store(config.copyWith(clearHomeStop: true)),
-                      ),
-                      child: Text(l.transitHomeRemove),
-                    ),
-            ),
-          ],
-        ),
-        TextField(
-          key: const ValueKey('transitStopQuery'),
-          controller: _query,
-          style: WText.body,
-          textInputAction: TextInputAction.search,
-          onSubmitted: (_) => unawaited(_search()),
-          decoration: InputDecoration(labelText: l.transitSearchLabel),
-        ),
-        WideButton(
-          l.transitSearch,
-          key: const ValueKey('transitStopSearch'),
-          onPressed: _searching ? null : () => unawaited(_search()),
-        ),
-        if (_searchError != null) Text(_searchError!, style: WText.caption),
-        if (_results.isNotEmpty)
-          SectionCard(
-            children: [
-              for (final stop in _results)
-                SettingsRow(
-                  key: ValueKey('transitStop:${stop.id}'),
-                  title: stop.name,
-                  onTap: () => unawaited(_choose(stop)),
-                ),
-            ],
-          ),
-        InfoBox(l.transitHomeHelp),
-        SectionCard(
-          children: [
-            SettingsRow(
-              title: l.transitUseGps,
-              detail: l.transitUseGpsHelp,
-              onTap: () => unawaited(_toggleGps(!config.useGps)),
-              trailing: WSwitch(
-                key: const ValueKey('transitUseGps'),
-                value: config.useGps,
-                semanticLabel: l.transitUseGps,
-                onChanged: (on) => unawaited(_toggleGps(on)),
-              ),
-            ),
-          ],
-        ),
-        if (config.useGps && _gpsDenied)
-          StatusCard(
-            key: const ValueKey('transitGpsDenied'),
-            status: CheckStatus.pending,
-            title: l.transitGpsDenied,
-            detail: l.transitGpsDeniedDetail,
-            actionBelow: true,
-            action: LinkButton(
-              l.transitGpsOpenSettings,
-              onPressed: () => unawaited(ref.read(appSettingsOpenerProvider)()),
-            ),
-          ),
-        TextField(
-          key: const ValueKey('transitBaseUrl'),
-          controller: _url,
-          style: WText.body,
-          keyboardType: TextInputType.url,
-          autocorrect: false,
-          onSubmitted: (_) => unawaited(_saveUrl()),
-          decoration: InputDecoration(
-            labelText: l.transitServiceLabel,
-            errorText: _urlError,
-          ),
-        ),
-        InfoBox(l.transitServiceHelp),
-        PrimaryButton(l.save, onPressed: () => unawaited(_saveUrl())),
-        WideButton(
-          l.transitServiceReset,
-          key: const ValueKey('transitBaseUrlReset'),
-          onPressed: () => unawaited(_resetUrl()),
-        ),
+        ..._stopChildren(l, config),
+        ..._gpsChildren(l, config),
+        ..._serviceChildren(l),
         SettingsSection(
           title: l.transitAttributionTitle,
           children: [
@@ -275,4 +187,105 @@ class _TransitState extends ConsumerState<TransitScreen> {
       ],
     );
   }
+
+  List<Widget> _stopChildren(AppLocalizations l, TransitConfig config) {
+    final home = config.homeStop;
+    return [
+      SettingsSection(
+        title: l.transitHomeTitle,
+        children: [
+          SettingsRow(
+            key: const ValueKey('transitHomeStop'),
+            title: home?.name ?? l.transitHomeEmpty,
+            trailing: home == null
+                ? null
+                : TextButton(
+                    key: const ValueKey('transitHomeRemove'),
+                    onPressed: () =>
+                        unawaited(_store(config.copyWith(clearHomeStop: true))),
+                    child: Text(l.transitHomeRemove),
+                  ),
+          ),
+        ],
+      ),
+      TextField(
+        key: const ValueKey('transitStopQuery'),
+        controller: _query,
+        style: WText.body,
+        textInputAction: TextInputAction.search,
+        onSubmitted: (_) => unawaited(_search()),
+        decoration: InputDecoration(labelText: l.transitSearchLabel),
+      ),
+      WideButton(
+        l.transitSearch,
+        key: const ValueKey('transitStopSearch'),
+        onPressed: _searching ? null : () => unawaited(_search()),
+      ),
+      if (_searchError != null) Text(_searchError!, style: WText.caption),
+      if (_results.isNotEmpty)
+        SectionCard(
+          children: [
+            for (final stop in _results)
+              SettingsRow(
+                key: ValueKey('transitStop:${stop.id}'),
+                title: stop.name,
+                onTap: () => unawaited(_choose(stop)),
+              ),
+          ],
+        ),
+      InfoBox(l.transitHomeHelp),
+    ];
+  }
+
+  List<Widget> _gpsChildren(AppLocalizations l, TransitConfig config) => [
+    SectionCard(
+      children: [
+        SettingsRow(
+          title: l.transitUseGps,
+          detail: l.transitUseGpsHelp,
+          onTap: () => unawaited(_toggleGps(!config.useGps)),
+          trailing: WSwitch(
+            key: const ValueKey('transitUseGps'),
+            value: config.useGps,
+            semanticLabel: l.transitUseGps,
+            onChanged: (on) => unawaited(_toggleGps(on)),
+          ),
+        ),
+      ],
+    ),
+    if (config.useGps && _gpsDenied)
+      StatusCard(
+        key: const ValueKey('transitGpsDenied'),
+        status: CheckStatus.pending,
+        title: l.transitGpsDenied,
+        detail: l.transitGpsDeniedDetail,
+        actionBelow: true,
+        action: LinkButton(
+          l.transitGpsOpenSettings,
+          onPressed: () => unawaited(ref.read(appSettingsOpenerProvider)()),
+        ),
+      ),
+  ];
+
+  List<Widget> _serviceChildren(AppLocalizations l) => [
+    TextField(
+      key: const ValueKey('transitBaseUrl'),
+      controller: _url,
+      style: WText.body,
+      keyboardType: TextInputType.url,
+      autocorrect: false,
+      onSubmitted: (_) => unawaited(_saveUrl()),
+      decoration: InputDecoration(
+        labelText: l.transitServiceLabel,
+        errorText: _urlError,
+      ),
+    ),
+    InfoBox(l.transitServiceHelp),
+    PrimaryButton(l.save, onPressed: () => unawaited(_saveUrl())),
+    WideButton(
+      l.transitServiceReset,
+      key: const ValueKey('transitBaseUrlReset'),
+      onPressed: () => unawaited(_resetUrl()),
+    ),
+  ];
 }
