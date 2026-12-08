@@ -227,6 +227,53 @@ int _findStop(List<TransitTripStop> stops, String name, int from) {
   return -1;
 }
 
+/// Index of the last stop passed by [now] and of the next stop served
+/// (`-1` if none).
+({int last, int next}) _position(List<TransitTripStop> stops, DateTime now) {
+  var last = -1;
+  for (var i = 0; i < stops.length; i++) {
+    final t = _departure(stops[i]);
+    if (!stops[i].cancelled && t != null && !t.isAfter(now)) last = i;
+  }
+  var next = -1;
+  for (var i = last + 1; i < stops.length; i++) {
+    if (!stops[i].cancelled) {
+      next = i;
+      break;
+    }
+  }
+  return (last: last, next: next);
+}
+
+String _delayLine(List<TransitTripStop> stops, int last, int next) {
+  int? delay;
+  if (next >= 0) {
+    delay = _delayAt(stops[next], departing: last < 0);
+  } else if (last >= 0) {
+    delay = _delayAt(stops[last]);
+  }
+  return switch (delay) {
+    null => 'Verspätung aktuell: keine Echtzeitdaten',
+    0 => 'Verspätung aktuell: pünktlich',
+    final d when d > 0 => 'Verspätung aktuell: +$d min',
+    final d => 'Verspätung aktuell: $d min (zu früh)',
+  };
+}
+
+String _destinationLine(
+  List<TransitTripStop> stops,
+  String destination,
+  int last,
+  DateTime now,
+  tz.Location zone,
+) {
+  final i = _findStop(stops, destination, last < 0 ? 0 : last);
+  if (i < 0) {
+    return 'Ziel ${transitEscape(destination)} liegt nicht auf dem Laufweg.';
+  }
+  return 'Ziel: ${_join(['${transitEscape(stops[i].name)} ${_stopTime(stops[i], zone)}', if (stops[i].cancelled) 'fällt aus', _remaining(stops[i], now)])}';
+}
+
 /// The train status answer: departure at the reference stop, current delay,
 /// last and next stop, arrival and remaining time at the final stop and at
 /// [destination] (if given), skipped stops.
@@ -249,30 +296,8 @@ String describeTrainStatus({
     '${transitEscape(line)}$head: ${_join(['an ${transitEscape(stop.name)} ab '
         '${timeWithDelay(departure.scheduledTime, departure.time, zone)}', trackText(departure.track, departure.scheduledTrack), if (departure.cancelled) 'fällt dort aus'])}',
   ];
-  var last = -1;
-  for (var i = 0; i < stops.length; i++) {
-    final t = _departure(stops[i]);
-    if (!stops[i].cancelled && t != null && !t.isAfter(now)) last = i;
-  }
-  var next = -1;
-  for (var i = last + 1; i < stops.length; i++) {
-    if (!stops[i].cancelled) {
-      next = i;
-      break;
-    }
-  }
-  int? delay;
-  if (next >= 0) {
-    delay = _delayAt(stops[next], departing: last < 0);
-  } else if (last >= 0) {
-    delay = _delayAt(stops[last]);
-  }
-  lines.add(switch (delay) {
-    null => 'Verspätung aktuell: keine Echtzeitdaten',
-    0 => 'Verspätung aktuell: pünktlich',
-    final d when d > 0 => 'Verspätung aktuell: +$d min',
-    final d => 'Verspätung aktuell: $d min (zu früh)',
-  });
+  final (:last, :next) = _position(stops, now);
+  lines.add(_delayLine(stops, last, next));
   if (stops.isNotEmpty) {
     if (last < 0) {
       lines.add('Noch nicht abgefahren.');
@@ -296,16 +321,7 @@ String describeTrainStatus({
     );
   }
   if (destination != null && destination.trim().isNotEmpty) {
-    final i = _findStop(stops, destination, last < 0 ? 0 : last);
-    if (i < 0) {
-      lines.add(
-        'Ziel ${transitEscape(destination)} liegt nicht auf dem Laufweg.',
-      );
-    } else {
-      lines.add(
-        'Ziel: ${_join(['${transitEscape(stops[i].name)} ${_stopTime(stops[i], zone)}', if (stops[i].cancelled) 'fällt aus', _remaining(stops[i], now)])}',
-      );
-    }
+    lines.add(_destinationLine(stops, destination, last, now, zone));
   }
   final skipped = [
     for (final s in stops)
