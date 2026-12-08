@@ -99,7 +99,7 @@ final class MotisTransitService implements TransitService {
     return _cached(url, stopsTtl, () async {
       final json = await _get(url, cancel);
       if (json == null) return const <TransitStop>[];
-      return _parse(() => motisStops(json));
+      return List<TransitStop>.unmodifiable(_parse(() => motisStops(json)));
     });
   }
 
@@ -121,7 +121,7 @@ final class MotisTransitService implements TransitService {
     final stops = await _cached(url, stopsTtl, () async {
       final json = await _get(url, cancel);
       if (json == null) return const <TransitStop>[];
-      return _parse(() => motisPlaces(json));
+      return List<TransitStop>.unmodifiable(_parse(() => motisPlaces(json)));
     });
     double dist(TransitStop s) => distanceMeters(lat, lon, s.lat, s.lon);
     final sorted = [...stops]..sort((a, b) => dist(a).compareTo(dist(b)));
@@ -154,9 +154,9 @@ final class MotisTransitService implements TransitService {
       if (json == null) return const <TransitItinerary>[];
       return _parse(() {
         final root = jsonMap(json);
-        return [
+        return List<TransitItinerary>.unmodifiable([
           for (final i in jsonMaps(root['itineraries'])) motisItinerary(i),
-        ];
+        ]);
       });
     });
   }
@@ -182,7 +182,9 @@ final class MotisTransitService implements TransitService {
       if (json == null) return const <TransitDeparture>[];
       return _parse(() {
         final root = jsonMap(json);
-        return [for (final s in jsonMaps(root['stopTimes'])) motisDeparture(s)];
+        return List<TransitDeparture>.unmodifiable([
+          for (final s in jsonMaps(root['stopTimes'])) motisDeparture(s),
+        ]);
       });
     });
   }
@@ -214,6 +216,9 @@ final class MotisTransitService implements TransitService {
     return baseUrl.replace(path: '$prefix$path', queryParameters: query);
   }
 
+  /// Returns the cached answer for [url] or loads and stores it. Cached
+  /// values are shared between callers, so [load] must return immutable
+  /// values (unmodifiable lists of immutable models).
   Future<T> _cached<T extends Object>(
     Uri url,
     Duration ttl,
