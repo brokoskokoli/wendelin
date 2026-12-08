@@ -1,10 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:http/http.dart' as http;
 import 'package:wendelin_core/wendelin_core.dart';
 
 import '../common/port_exception.dart';
 import '../web/web_search_backend.dart' show sendForJson;
+import 'motis_json.dart';
 import 'transit_models.dart';
 import 'transit_service.dart';
 
@@ -99,7 +98,7 @@ final class MotisTransitService implements TransitService {
     return _cached(url, stopsTtl, () async {
       final json = await _get(url, cancel);
       if (json == null) return const <TransitStop>[];
-      return _parse(() => _stops(json));
+      return _parse(() => motisStops(json));
     });
   }
 
@@ -113,16 +112,16 @@ final class MotisTransitService implements TransitService {
     cancel?.throwIfCancelled();
     // Safety net: only rounded coordinates leave the device.
     final url = _url('$geocodeApi/reverse-geocode', {
-      'place': '${_round2(lat)},${_round2(lon)}',
+      'place': '${round2(lat)},${round2(lon)}',
       'type': 'STOP',
       'numResults': '$limit',
     });
     final stops = await _cached(url, stopsTtl, () async {
       final json = await _get(url, cancel);
       if (json == null) return const <TransitStop>[];
-      return _parse(() => _stops(json));
+      return _parse(() => motisStops(json));
     });
-    double dist(TransitStop s) => _distance(lat, lon, s.lat, s.lon);
+    double dist(TransitStop s) => roughDistance(lat, lon, s.lat, s.lon);
     return [...stops]..sort((a, b) => dist(a).compareTo(dist(b)));
   }
 
@@ -139,7 +138,7 @@ final class MotisTransitService implements TransitService {
     final url = _url('$timetableApi/plan', {
       'fromPlace': from.stopId,
       'toPlace': to.stopId,
-      if (time != null) 'time': _iso(time),
+      if (time != null) 'time': motisTime(time),
       'arriveBy': '$arriveBy',
       'numItineraries': '$count',
       'detailedLegs': 'false',
@@ -148,8 +147,10 @@ final class MotisTransitService implements TransitService {
       final json = await _get(url, cancel);
       if (json == null) return const <TransitItinerary>[];
       return _parse(() {
-        final root = _map(json);
-        return [for (final i in _maps(root['itineraries'])) _itinerary(i)];
+        final root = jsonMap(json);
+        return [
+          for (final i in jsonMaps(root['itineraries'])) motisItinerary(i),
+        ];
       });
     });
   }
@@ -166,16 +167,16 @@ final class MotisTransitService implements TransitService {
     final url = _url('$timetableApi/stoptimes', {
       'stopId': stopId,
       'n': '$count',
-      if (time != null) 'time': _iso(time),
-      if (modes != null && modes.isNotEmpty) 'mode': _motisModes(modes),
+      if (time != null) 'time': motisTime(time),
+      if (modes != null && modes.isNotEmpty) 'mode': motisModes(modes),
       'withAlerts': 'false',
     });
     return _cached(url, departuresTtl, () async {
       final json = await _get(url, cancel);
       if (json == null) return const <TransitDeparture>[];
       return _parse(() {
-        final root = _map(json);
-        return [for (final s in _maps(root['stopTimes'])) _departure(s)];
+        final root = jsonMap(json);
+        return [for (final s in jsonMaps(root['stopTimes'])) motisDeparture(s)];
       });
     });
   }
@@ -189,7 +190,7 @@ final class MotisTransitService implements TransitService {
     });
     return _cached(url, tripTtl, () async {
       final json = await _get(url, cancel);
-      final trip = json == null ? null : _parse(() => _trip(_map(json)));
+      final trip = json == null ? null : _parse(() => motisTrip(jsonMap(json)));
       if (trip == null) {
         throw const PortException(PortErrorKind.notFound, tripNotFoundMessage);
       }
@@ -266,195 +267,5 @@ final class MotisTransitService implements TransitService {
     } on FormatException {
       throw _unreadable;
     }
-  }
-
-  // ---- JSON ----
-
-  static List<TransitStop> _stops(Object json) {
-    if (json is! List<Object?>) throw const FormatException('Liste');
-    return [
-      for (final m in json)
-        TransitStop(
-          id: _str(_map(m), 'id'),
-          name: _str(_map(m), 'name'),
-          lat: _num(_map(m), 'lat'),
-          lon: _num(_map(m), 'lon'),
-        ),
-    ];
-  }
-
-  static TransitItinerary _itinerary(Map<String, Object?> i) {
-    final legs = [for (final l in _maps(i['legs'])) _leg(l)];
-    return TransitItinerary(
-      start: _time(i, 'startTime'),
-      end: _time(i, 'endTime'),
-      duration: Duration(seconds: _num(i, 'duration').round()),
-      transfers: _num(i, 'transfers').round(),
-      legs: legs,
-    );
-  }
-
-  static TransitLeg _leg(Map<String, Object?> l) {
-    final from = _map(l['from']);
-    final to = _map(l['to']);
-    final realtime = l['realTime'] == true;
-    final mode = _mode(l['mode']);
-    final transit = l['tripId'] is String;
-    return TransitLeg(
-      mode: transit ? mode : TransitMode.other,
-      line: transit ? _line(l) : '',
-      headsign: _optStr(l, 'headsign') ?? '',
-      fromName: _str(from, 'name'),
-      toName: _str(to, 'name'),
-      scheduledDeparture: _time(l, 'scheduledStartTime'),
-      departure: realtime ? _time(l, 'startTime') : null,
-      scheduledArrival: _time(l, 'scheduledEndTime'),
-      arrival: realtime ? _time(l, 'endTime') : null,
-      track: _track(from, 'track'),
-      cancelled: l['cancelled'] == true,
-      realtime: realtime,
-    );
-  }
-
-  static TransitDeparture _departure(Map<String, Object?> s) {
-    final place = _map(s['place']);
-    final realtime = s['realTime'] == true;
-    final scheduled =
-        _optTime(place, 'scheduledDeparture') ??
-        _time(place, 'scheduledArrival');
-    final actual = _optTime(place, 'departure') ?? _optTime(place, 'arrival');
-    return TransitDeparture(
-      tripId: _str(s, 'tripId'),
-      line: _line(s),
-      headsign: _optStr(s, 'headsign') ?? '',
-      scheduledTime: scheduled,
-      time: realtime ? actual : null,
-      track: _track(place, 'track'),
-      scheduledTrack: _track(place, 'scheduledTrack'),
-      cancelled: s['cancelled'] == true || s['tripCancelled'] == true,
-      realtime: realtime,
-    );
-  }
-
-  static TransitTrip? _trip(Map<String, Object?> json) {
-    final legs = _maps(json['legs']).where((l) => l['tripId'] is String);
-    if (legs.isEmpty) return null;
-    final stops = <TransitTripStop>[];
-    for (final leg in legs) {
-      final realtime = leg['realTime'] == true;
-      final cancelled = leg['cancelled'] == true;
-      final places = [
-        if (stops.isEmpty) _map(leg['from']),
-        ..._maps(leg['intermediateStops']),
-        _map(leg['to']),
-      ];
-      for (final p in places) {
-        stops.add(
-          TransitTripStop(
-            name: _str(p, 'name'),
-            scheduledArrival: _optTime(p, 'scheduledArrival'),
-            arrival: realtime ? _optTime(p, 'arrival') : null,
-            scheduledDeparture: _optTime(p, 'scheduledDeparture'),
-            departure: realtime ? _optTime(p, 'departure') : null,
-            track: _track(p, 'track'),
-            cancelled: cancelled || p['cancelled'] == true,
-          ),
-        );
-      }
-    }
-    return TransitTrip(line: _line(legs.first), stops: stops);
-  }
-
-  static String _line(Map<String, Object?> m) =>
-      _optStr(m, 'displayName') ??
-      _optStr(m, 'routeShortName') ??
-      _optStr(m, 'tripShortName') ??
-      '';
-
-  static Map<String, Object?> _map(Object? v) =>
-      v is Map<String, Object?> ? v : throw const FormatException('Objekt');
-
-  static List<Map<String, Object?>> _maps(Object? v) {
-    if (v == null) return const [];
-    if (v is! List<Object?>) throw const FormatException('Liste');
-    return [for (final e in v) _map(e)];
-  }
-
-  static String _str(Map<String, Object?> m, String key) =>
-      _optStr(m, key) ?? (throw FormatException(key));
-
-  static String? _optStr(Map<String, Object?> m, String key) {
-    final v = m[key];
-    if (v == null) return null;
-    if (v is! String) throw FormatException(key);
-    return v.isEmpty ? null : v;
-  }
-
-  /// Track [key] of [m]; missing or blank gives `null`.
-  static String? _track(Map<String, Object?> m, String key) {
-    final t = _optStr(m, key)?.trim();
-    return t == null || t.isEmpty ? null : t;
-  }
-
-  static double _num(Map<String, Object?> m, String key) {
-    final v = m[key];
-    return v is num ? v.toDouble() : throw FormatException(key);
-  }
-
-  static DateTime _time(Map<String, Object?> m, String key) =>
-      _optTime(m, key) ?? (throw FormatException(key));
-
-  static DateTime? _optTime(Map<String, Object?> m, String key) {
-    final v = _optStr(m, key);
-    return v == null ? null : DateTime.parse(v).toUtc();
-  }
-
-  // ---- Modes, times, coordinates ----
-
-  static TransitMode _mode(Object? mode) => switch (mode) {
-    'HIGHSPEED_RAIL' => TransitMode.highSpeed,
-    'LONG_DISTANCE' || 'NIGHT_RAIL' => TransitMode.longDistance,
-    'REGIONAL_RAIL' || 'REGIONAL_FAST_RAIL' => TransitMode.regional,
-    'SUBURBAN' => TransitMode.suburban,
-    'SUBWAY' || 'METRO' => TransitMode.subway,
-    'TRAM' => TransitMode.tram,
-    'BUS' || 'COACH' => TransitMode.bus,
-    'FERRY' => TransitMode.ferry,
-    _ => TransitMode.other,
-  };
-
-  static const _modeNames = {
-    TransitMode.highSpeed: ['HIGHSPEED_RAIL'],
-    TransitMode.longDistance: ['LONG_DISTANCE', 'NIGHT_RAIL'],
-    TransitMode.regional: ['REGIONAL_RAIL'],
-    TransitMode.suburban: ['SUBURBAN'],
-    TransitMode.subway: ['SUBWAY'],
-    TransitMode.tram: ['TRAM'],
-    TransitMode.bus: ['BUS', 'COACH'],
-    TransitMode.ferry: ['FERRY'],
-    TransitMode.other: ['FUNICULAR', 'AERIAL_LIFT', 'OTHER'],
-  };
-
-  /// MOTIS `mode` list for [modes], in a fixed order (stable cache key).
-  static String _motisModes(Set<TransitMode> modes) => [
-    for (final m in TransitMode.values)
-      if (modes.contains(m)) ...?_modeNames[m],
-  ].join(',');
-
-  static String _iso(DateTime t) {
-    final u = t.toUtc();
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${u.year.toString().padLeft(4, '0')}-${two(u.month)}-'
-        '${two(u.day)}T${two(u.hour)}:${two(u.minute)}:${two(u.second)}Z';
-  }
-
-  static String _round2(double v) => v.toStringAsFixed(2);
-
-  /// Approximate distance for sorting (equirectangular, fine for a few km).
-  static double _distance(double lat1, double lon1, double lat2, double lon2) {
-    const rad = math.pi / 180;
-    final x = (lon2 - lon1) * rad * math.cos((lat1 + lat2) / 2 * rad);
-    final y = (lat2 - lat1) * rad;
-    return math.sqrt(x * x + y * y);
   }
 }
