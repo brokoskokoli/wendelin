@@ -1,0 +1,52 @@
+import 'package:wendelin_core/wendelin_core.dart';
+
+import 'transit_models.dart';
+
+/// Timetable service for trains and public transport (stops, connections,
+/// departures with real time, course of a trip). Must pass
+/// `transitServiceContract`.
+///
+/// Every method throws `PortException` for failures (German message without
+/// coordinates or search text) and [CancelledException] when [CancelToken]
+/// fires first.
+abstract interface class TransitService {
+  /// Up to [limit] stops matching [query]; no match gives an empty list.
+  Future<List<TransitStop>> findStops(
+    String query, {
+    int limit = 5,
+    CancelToken? cancel,
+  });
+
+  /// Up to [limit] stops around [lat]/[lon], nearest first. Callers pass
+  /// coordinates rounded to two decimals only.
+  Future<List<TransitStop>> nearbyStops(
+    double lat,
+    double lon, {
+    int limit = 20,
+    CancelToken? cancel,
+  });
+
+  /// Up to [count] connections from [from] to [to], departing at [time]
+  /// (or arriving by it if [arriveBy]); `null` means now.
+  Future<List<TransitItinerary>> plan({
+    required TransitPlace from,
+    required TransitPlace to,
+    DateTime? time,
+    bool arriveBy = false,
+    int count = 3,
+    CancelToken? cancel,
+  });
+
+  /// The next [count] departures at [stopId] from [time] (`null` = now),
+  /// optionally only of [modes]. An unknown stop gives an empty list.
+  Future<List<TransitDeparture>> departures(
+    String stopId, {
+    DateTime? time,
+    int count = 10,
+    Set<TransitMode>? modes,
+    CancelToken? cancel,
+  });
+
+  /// Course of the trip [tripId]; `PortException(notFound)` if unknown.
+  Future<TransitTrip> trip(String tripId, {CancelToken? cancel});
+}
