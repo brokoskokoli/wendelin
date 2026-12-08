@@ -31,7 +31,7 @@ class TransitScreen extends ConsumerStatefulWidget {
   ConsumerState<TransitScreen> createState() => _TransitState();
 }
 
-class _TransitState extends ConsumerState<TransitScreen> {
+class _TransitState extends ConsumerState<TransitScreen> with _DbAccess {
   final _query = TextEditingController();
   final _url = TextEditingController();
   List<TransitStop> _results = const [];
@@ -42,31 +42,18 @@ class _TransitState extends ConsumerState<TransitScreen> {
   /// The location permission is missing while the GPS box is ticked.
   bool _gpsDenied = false;
 
-  final _dbClientId = TextEditingController();
-  final _dbApiKey = TextEditingController();
-
-  /// DB access data is stored (secret store).
-  bool _dbStored = false;
-  bool _dbBusy = false;
-
-  /// Result of the last DB action: text and whether it is good news.
-  ({String text, bool ok})? _dbStatus;
-
   @override
   void initState() {
     super.initState();
     final config = ref.read(transitConfigProvider);
     _url.text = config.baseUrl;
     if (config.useGps) unawaited(_checkPermission());
-    unawaited(_loadDb());
   }
 
   @override
   void dispose() {
     _query.dispose();
     _url.dispose();
-    _dbClientId.dispose();
-    _dbApiKey.dispose();
     super.dispose();
   }
 
@@ -164,78 +151,6 @@ class _TransitState extends ConsumerState<TransitScreen> {
       _urlError = null;
     });
     await _store(_config.copyWith(baseUrl: TransitConfig.defaultBaseUrl));
-  }
-
-  Future<void> _loadDb() async {
-    final access = await ref.read(dbTimetablesSecretsProvider).access();
-    if (mounted) setState(() => _dbStored = access != null);
-  }
-
-  /// The access typed in, if both fields are filled.
-  DbTimetablesAccess? get _dbEntered {
-    final id = _dbClientId.text.trim();
-    final key = _dbApiKey.text.trim();
-    if (id.isEmpty || key.isEmpty) return null;
-    return DbTimetablesAccess(clientId: id, apiKey: key);
-  }
-
-  Future<void> _saveDb() async {
-    final access = _dbEntered;
-    if (access == null) {
-      setState(
-        () => _dbStatus = (text: context.l10n.transitDbNeedBoth, ok: false),
-      );
-      return;
-    }
-    await ref.read(dbTimetablesSecretsProvider).save(access);
-    if (!mounted) return;
-    setState(() {
-      _dbClientId.clear();
-      _dbApiKey.clear();
-      _dbStored = true;
-      _dbStatus = null;
-    });
-  }
-
-  /// One station search with the typed access, else the stored one.
-  Future<void> _checkDb() async {
-    final l = context.l10n;
-    final access =
-        _dbEntered ?? await ref.read(dbTimetablesSecretsProvider).access();
-    if (!mounted) return;
-    if (access == null) {
-      setState(() => _dbStatus = (text: l.transitDbNeedBoth, ok: false));
-      return;
-    }
-    setState(() {
-      _dbBusy = true;
-      _dbStatus = null;
-    });
-    ({String text, bool ok}) status;
-    try {
-      await ref
-          .read(railBoardCheckProvider)(access)
-          .findStation(TransitScreen.dbCheckStation);
-      status = (text: l.transitDbOk, ok: true);
-    } on PortException catch (e) {
-      status = e.message == RailBoardService.rejectedMessage
-          ? (text: l.transitDbRejected, ok: false)
-          : (text: l.transitDbFailed, ok: false);
-    }
-    if (!mounted) return;
-    setState(() {
-      _dbBusy = false;
-      _dbStatus = status;
-    });
-  }
-
-  Future<void> _removeDb() async {
-    await ref.read(dbTimetablesSecretsProvider).clear();
-    if (!mounted) return;
-    setState(() {
-      _dbStored = false;
-      _dbStatus = null;
-    });
   }
 
   Future<void> _openSources() async {
@@ -377,6 +292,105 @@ class _TransitState extends ConsumerState<TransitScreen> {
       onPressed: () => unawaited(_resetUrl()),
     ),
   ];
+}
+
+/// Section „DB-Abfahrtstafel (optional)“: the user's own access to the DB
+/// Timetables API, kept only in the secret store.
+mixin _DbAccess on ConsumerState<TransitScreen> {
+  final _dbClientId = TextEditingController();
+  final _dbApiKey = TextEditingController();
+
+  /// DB access data is stored (secret store).
+  bool _dbStored = false;
+  bool _dbBusy = false;
+
+  /// Result of the last DB action: text and whether it is good news.
+  ({String text, bool ok})? _dbStatus;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadDb());
+  }
+
+  @override
+  void dispose() {
+    _dbClientId.dispose();
+    _dbApiKey.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadDb() async {
+    final access = await ref.read(dbTimetablesSecretsProvider).access();
+    if (mounted) setState(() => _dbStored = access != null);
+  }
+
+  /// The access typed in, if both fields are filled.
+  DbTimetablesAccess? get _dbEntered {
+    final id = _dbClientId.text.trim();
+    final key = _dbApiKey.text.trim();
+    if (id.isEmpty || key.isEmpty) return null;
+    return DbTimetablesAccess(clientId: id, apiKey: key);
+  }
+
+  Future<void> _saveDb() async {
+    final access = _dbEntered;
+    if (access == null) {
+      setState(
+        () => _dbStatus = (text: context.l10n.transitDbNeedBoth, ok: false),
+      );
+      return;
+    }
+    await ref.read(dbTimetablesSecretsProvider).save(access);
+    if (!mounted) return;
+    setState(() {
+      _dbClientId.clear();
+      _dbApiKey.clear();
+      _dbStored = true;
+      _dbStatus = null;
+    });
+  }
+
+  /// One station search with the typed access, else the stored one.
+  Future<void> _checkDb() async {
+    final l = context.l10n;
+    final access =
+        _dbEntered ?? await ref.read(dbTimetablesSecretsProvider).access();
+    if (!mounted) return;
+    if (access == null) {
+      setState(() => _dbStatus = (text: l.transitDbNeedBoth, ok: false));
+      return;
+    }
+    setState(() {
+      _dbBusy = true;
+      _dbStatus = null;
+    });
+    ({String text, bool ok}) status;
+    try {
+      await ref
+          .read(railBoardCheckProvider)(access)
+          .findStation(TransitScreen.dbCheckStation);
+      status = (text: l.transitDbOk, ok: true);
+    } on PortException catch (e) {
+      status = e.message == RailBoardService.rejectedMessage
+          ? (text: l.transitDbRejected, ok: false)
+          : (text: l.transitDbFailed, ok: false);
+    }
+    if (!mounted) return;
+    setState(() {
+      _dbBusy = false;
+      _dbStatus = status;
+    });
+  }
+
+  Future<void> _removeDb() async {
+    await ref.read(dbTimetablesSecretsProvider).clear();
+    if (!mounted) return;
+    setState(() {
+      _dbStored = false;
+      _dbStatus = null;
+    });
+  }
 
   List<Widget> _dbChildren(AppLocalizations l) {
     final status = _dbStatus;
