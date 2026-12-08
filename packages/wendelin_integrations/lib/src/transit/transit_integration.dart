@@ -219,9 +219,9 @@ final class TransitIntegration implements Integration {
 
   /// The rail board departures at [stop] planned from [from] to [to], if a
   /// rail board is set up and [stop] is one of its stations (same name).
-  /// Never fails (except when cancelled): without access, on errors or
-  /// after [railBoardTimeout] the entries are empty; [note] is set only if
-  /// the access was refused.
+  /// Never fails, not even when cancelled (callers check `ctx.cancel`):
+  /// without access, on any error or after [railBoardTimeout] the entries
+  /// are empty; [note] is set only if the access was refused.
   Future<({List<RailBoardEntry> entries, String? note})> railBoardAt(
     TransitStop stop,
     DateTime from,
@@ -248,6 +248,12 @@ final class TransitIntegration implements Integration {
       if (e.message == RailBoardService.rejectedMessage) {
         return (entries: const <RailBoardEntry>[], note: railRejectedNote);
       }
+      return none;
+    } catch (_) {
+      // The DB board only supplements Transitous: any other failure (secret
+      // store, unexpected response) means "no DB data", never a tool error.
+      // This future never fails, so it may finish before anyone awaits it;
+      // a cancellation is reported by the caller via `ctx.cancel`.
       return none;
     }
   }

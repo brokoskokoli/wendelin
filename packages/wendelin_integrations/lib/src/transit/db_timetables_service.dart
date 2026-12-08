@@ -126,12 +126,11 @@ final class DbTimetablesService implements RailBoardService {
     ]);
     final changes = results.first;
     final plans = results.skip(1).toList();
+    final merged = _parse(() => mergeDbBoard(plans, changes, zone));
     return List<RailBoardEntry>.unmodifiable(
-      mergeDbBoard(
-        plans,
-        changes,
-        zone,
-      ).where((e) => !e.scheduled.isBefore(from) && !e.scheduled.isAfter(to)),
+      merged.where(
+        (e) => !e.scheduled.isBefore(from) && !e.scheduled.isAfter(to),
+      ),
     );
   }
 

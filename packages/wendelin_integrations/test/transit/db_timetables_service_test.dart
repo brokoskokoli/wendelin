@@ -275,6 +275,38 @@ void main() {
       );
     });
 
+    group('unlesbare Zeit → unlesbar', () {
+      Future<void> expectUnreadable({String? plan, String? changes}) async {
+        final client = MockClient((r) async {
+          final p = r.url.pathSegments.skip(2).toList();
+          return switch (p) {
+            ['plan', hamburgEva, '261208', '23'] => xml(
+              plan ?? dbFixture('plan_23.xml'),
+            ),
+            ['fchg', hamburgEva] => xml(changes ?? dbFixture('fchg.xml')),
+            _ => xml('', status: 404),
+          };
+        });
+        await expectLater(
+          db(client).board(hamburgEva, utc(8, 22, 30), utc(8, 22, 50)),
+          port(DbTimetablesService.unreadableMessage),
+        );
+      }
+
+      test('im Sollfahrplan (pt)', () async {
+        await expectUnreadable(plan: dbFixture('plan_bad_time.xml'));
+      });
+
+      test('in den Änderungen (ct)', () async {
+        await expectUnreadable(
+          changes:
+              '<timetable station="Hamburg Hbf">'
+              '<s id="-1001-2612082346-5"><dp ct="morgen"/></s>'
+              '</timetable>',
+        );
+      });
+    });
+
     test('ohne Zugang keine Anfrage', () async {
       await expectLater(
         db(dbClient(seen), access: null).findStation('Hamburg Hbf'),

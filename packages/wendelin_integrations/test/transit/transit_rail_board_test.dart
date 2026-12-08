@@ -165,6 +165,32 @@ void main() {
       expect(o.text, plain.text);
     });
 
+    for (final (method, error) in [
+      ('findStation', StateError('Secret Store nicht lesbar')),
+      ('board', const FormatException('unerwartete Antwort')),
+    ]) {
+      test(
+        'anderer Fehler in $method: Transitous-Ergebnis ohne Hinweis',
+        () async {
+          final plain = await run(make(), 'transit__departures', args);
+          db.failNext(method, error);
+          final o = await run(make(rail: db), 'transit__departures', args);
+          expect(o.isError, isFalse, reason: o.text);
+          expect(o.text, plain.text);
+        },
+      );
+    }
+
+    test('Abbruch während der DB-Abfrage bricht das Tool ab', () async {
+      final cancel = CancelToken();
+      final o = await toolOf(
+        make(rail: _CancellingRailBoard(cancel)),
+        'transit__departures',
+      ).execute(args, ctxNow(cancel: cancel));
+      expect(o.isError, isTrue);
+      expect(o.text, ToolOutcome.cancelledText);
+    });
+
     test('Zeitüberschreitung nach 6 s: Transitous-Ergebnis', () {
       fakeAsync((async) {
         String? plain;
@@ -224,6 +250,18 @@ void main() {
       expect(service.calls('trip'), 0);
     });
 
+    test('anderer Fehler der DB: Transitous-Ergebnis ohne Hinweis', () async {
+      service.boards['hh'] = board;
+      db.failNext('board', StateError('Secret Store nicht lesbar'));
+      final o = await run(make(rail: db), 'transit__train_status', {
+        'train': 'ICE 598',
+        'station': 'Hamburg Hbf',
+      });
+      expect(o.isError, isFalse, reason: o.text);
+      expect(o.text, contains('train="ICE 598"'));
+      expect(o.text, isNot(contains('Schlüssel prüfen')));
+    });
+
     test('401: Transitous-Ergebnis mit Hinweis', () async {
       service.boards['hh'] = board;
       db.failNext(
@@ -253,4 +291,25 @@ void main() {
     expect(railTrainMatches(re, '4711'), isTrue);
     expect(railTrainMatches(re, 'RE 47'), isFalse);
   });
+}
+
+/// Cancels [token] inside the DB lookup, as a user abort would.
+final class _CancellingRailBoard implements RailBoardService {
+  _CancellingRailBoard(this.token);
+
+  final CancelToken token;
+
+  @override
+  Future<RailStation?> findStation(String name, {CancelToken? cancel}) async {
+    token.cancel();
+    throw const CancelledException();
+  }
+
+  @override
+  Future<List<RailBoardEntry>> board(
+    String eva,
+    DateTime from,
+    DateTime to, {
+    CancelToken? cancel,
+  }) async => throw const CancelledException();
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetische Testdaten: Sollfahrplan mit unlesbarer Zeit. -->
+<timetable station="Hamburg Hbf">
+  <s id="-1001-2612082346-5">
+    <tl f="F" t="p" o="80" c="ICE" n="598"/>
+    <dp pt="26120823xx" pp="7" ppth="Hannover Hbf"/>
+  </s>
+</timetable>

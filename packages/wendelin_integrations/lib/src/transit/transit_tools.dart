@@ -236,6 +236,7 @@ final class TransitDeparturesTool extends IntegrationTool
           .take(count)
           .toList();
       final extra = await rail;
+      ctx.cancel.throwIfCancelled();
       return ToolOutcome.text(
         describeDepartures(
           stop: stop.name,
@@ -350,6 +351,7 @@ final class TransitTrainStatusTool extends IntegrationTool
       final rail = integration.railBoardAt(stop, from, until, ctx);
       final window = await _window(stop, from, until, rail, ctx);
       final extra = await rail;
+      ctx.cancel.throwIfCancelled();
       final notes = [...resolved.notes, ?extra.note];
       Duration off(DateTime t) => t.difference(now).abs();
       // First the rail board: category and number are more precise than
