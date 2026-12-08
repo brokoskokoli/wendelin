@@ -1,7 +1,7 @@
 //! Tests für `ehbp`: Konformanzvektoren der Referenz (v0.4.1), Anfrage-Rundlauf, Negativfälle.
 use super::*;
 use hpke::{OpModeR, Serializable};
-use rand_core09::RngCore;
+use rand_core::Rng;
 use serde_json::Value;
 
 fn vectors() -> Vec<Value> {
@@ -109,39 +109,41 @@ struct Server {
 
 fn server(seed: u64) -> Server {
     let mut rng = rand_chacha_free::rng(seed);
-    let (sk, pk) = <X25519HkdfSha256 as hpke::Kem>::gen_keypair(&mut rng);
+    let (sk, pk) = <X25519HkdfSha256 as hpke::Kem>::gen_keypair_with_rng(&mut rng);
     let mut cfg = vec![0u8, 0x00, 0x20];
     cfg.extend_from_slice(&pk.to_bytes());
     cfg.extend_from_slice(&[0, 4, 0, 1, 0, 2]);
     Server { sk, cfg }
 }
 
-/// Minimaler deterministischer Zufall nur für Tests (rand_core 0.9, kein Zusatz-Crate).
+/// Minimaler deterministischer Zufall nur für Tests (rand_core 0.10, kein Zusatz-Crate).
 mod rand_chacha_free {
-    use rand_core09::{CryptoRng, RngCore};
+    use rand_core::{Infallible, TryCryptoRng, TryRng};
     pub struct Ctr(u64);
     pub fn rng(seed: u64) -> Ctr {
         Ctr(seed)
     }
-    impl RngCore for Ctr {
-        fn next_u32(&mut self) -> u32 {
-            self.next_u64() as u32
+    impl TryRng for Ctr {
+        type Error = Infallible;
+        fn try_next_u32(&mut self) -> Result<u32, Infallible> {
+            Ok(self.try_next_u64()? as u32)
         }
-        fn next_u64(&mut self) -> u64 {
+        fn try_next_u64(&mut self) -> Result<u64, Infallible> {
             self.0 = self
                 .0
                 .wrapping_mul(6364136223846793005)
                 .wrapping_add(1442695040888963407);
-            self.0
+            Ok(self.0)
         }
-        fn fill_bytes(&mut self, dst: &mut [u8]) {
+        fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Infallible> {
             for c in dst.chunks_mut(8) {
-                let b = self.next_u64().to_le_bytes();
+                let b = self.try_next_u64()?.to_le_bytes();
                 c.copy_from_slice(&b[..c.len()]);
             }
+            Ok(())
         }
     }
-    impl CryptoRng for Ctr {}
+    impl TryCryptoRng for Ctr {}
 }
 
 fn report_data(cfg: &[u8]) -> Vec<u8> {
@@ -337,18 +339,20 @@ fn sequence_overflow_is_hard_error() {
 
 /// Zufall, der genau `ikm` liefert (HPKE zieht den ephemeren Schlüssel daraus, RFC 9180 DeriveKeyPair).
 struct Fixed([u8; 32]);
-impl rand_core09::RngCore for Fixed {
-    fn next_u32(&mut self) -> u32 {
-        0
+impl rand_core::TryRng for Fixed {
+    type Error = rand_core::Infallible;
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+        Ok(0)
     }
-    fn next_u64(&mut self) -> u64 {
-        0
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        Ok(0)
     }
-    fn fill_bytes(&mut self, dst: &mut [u8]) {
+    fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Self::Error> {
         dst.copy_from_slice(&self.0[..dst.len()]);
+        Ok(())
     }
 }
-impl rand_core09::CryptoRng for Fixed {}
+impl rand_core::TryCryptoRng for Fixed {}
 
 /// Kreuzvektor der Anfrageseite: Empfänger- und ephemerer Schlüssel des CFRG-Vektors
 /// (X25519/AES-256-GCM), `info = "ehbp request"`; erzeugt mit der unabhängigen Dart-Referenz
