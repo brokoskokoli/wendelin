@@ -35,7 +35,7 @@ MockClient fixtureClient(List<http.Request> seen) => MockClient((r) async {
   return switch (path) {
     '/api/v1/geocode' =>
       q['text'] == unknownQuery ? json('[]') : json(fixture('geocode.json')),
-    '/api/v1/reverse-geocode' => json(fixture('reverse_geocode.json')),
+    '/api/v1/map/stops' => json(fixture('map_stops.json')),
     '/api/v6/plan' => json(fixture('plan.json')),
     '/api/v6/stoptimes' =>
       q['stopId'] == hamburgId

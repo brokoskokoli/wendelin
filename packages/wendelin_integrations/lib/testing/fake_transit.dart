@@ -1,6 +1,8 @@
 import 'package:wendelin_core/wendelin_core.dart';
 
 import '../src/common/port_exception.dart';
+import '../src/location/location_port.dart';
+import '../src/transit/transit_location_port.dart';
 import '../src/transit/transit_models.dart';
 import '../src/transit/transit_service.dart';
 import 'fake_failures.dart';
@@ -26,7 +28,8 @@ final class FakeTransitService with FakeFailures implements TransitService {
   /// Answer of every [plan] call (cut to `count`).
   final List<TransitItinerary> itineraries;
 
-  /// Departure boards by stop id; unknown stops give an empty list.
+  /// Departure boards by stop id, in order; [departures] leaves out entries
+  /// scheduled before its `time`. Unknown stops give an empty list.
   final Map<String, List<TransitDeparture>> boards;
 
   /// Trips by trip id; unknown ids throw `PortException(notFound)`.
@@ -36,13 +39,31 @@ final class FakeTransitService with FakeFailures implements TransitService {
   Object? error;
 
   /// Arguments of the [plan] calls, in order.
-  final List<({TransitPlace from, TransitPlace to, DateTime? time})> plans = [];
+  final List<
+    ({
+      TransitPlace from,
+      TransitPlace to,
+      DateTime? time,
+      bool arriveBy,
+      int count,
+    })
+  >
+  plans = [];
 
   /// Coordinates passed to [nearbyStops], in order.
   final List<(double, double)> nearbyCalls = [];
 
   /// Mode filters passed to [departures], in order.
   final List<Set<TransitMode>?> departureModes = [];
+
+  /// Arguments of the [departures] calls, in order.
+  final List<
+    ({String stopId, DateTime? time, int count, Set<TransitMode>? modes})
+  >
+  departureCalls = [];
+
+  /// Trip ids passed to [trip], in order.
+  final List<String> tripCalls = [];
 
   /// Number of calls of [method] (e.g. `'plan'`).
   int calls(String method) => methodCalls.where((m) => m == method).length;
@@ -77,11 +98,12 @@ final class FakeTransitService with FakeFailures implements TransitService {
   }) async {
     _enter('nearbyStops', cancel);
     nearbyCalls.add((lat, lon));
-    double d(TransitStop s) =>
-        (s.lat - lat) * (s.lat - lat) + (s.lon - lon) * (s.lon - lon);
-    return ([
-      ...stops,
-    ]..sort((a, b) => d(a).compareTo(d(b)))).take(limit).toList();
+    double d(TransitStop s) => distanceMeters(lat, lon, s.lat, s.lon);
+    final sorted = [...stops]..sort((a, b) => d(a).compareTo(d(b)));
+    return [
+      for (final (i, s) in sorted.indexed)
+        if (d(s) <= TransitService.nearbyRadiusMeters || i < limit) s,
+    ];
   }
 
   @override
@@ -94,7 +116,13 @@ final class FakeTransitService with FakeFailures implements TransitService {
     CancelToken? cancel,
   }) async {
     _enter('plan', cancel);
-    plans.add((from: from, to: to, time: time));
+    plans.add((
+      from: from,
+      to: to,
+      time: time,
+      arriveBy: arriveBy,
+      count: count,
+    ));
     return itineraries.take(count).toList();
   }
 
@@ -108,16 +136,46 @@ final class FakeTransitService with FakeFailures implements TransitService {
   }) async {
     _enter('departures', cancel);
     departureModes.add(modes);
-    return (boards[stopId] ?? const []).take(count).toList();
+    departureCalls.add((
+      stopId: stopId,
+      time: time,
+      count: count,
+      modes: modes,
+    ));
+    return (boards[stopId] ?? const [])
+        .where((d) => time == null || !d.scheduledTime.isBefore(time))
+        .take(count)
+        .toList();
   }
 
   @override
   Future<TransitTrip> trip(String tripId, {CancelToken? cancel}) async {
     _enter('trip', cancel);
+    tripCalls.add(tripId);
     return trips[tripId] ??
         (throw const PortException(
           PortErrorKind.notFound,
           'Fahrt nicht gefunden',
         ));
+  }
+}
+
+/// [TransitLocationPort] with a settable [fix] (`null` = no position); counts
+/// the calls and records the privacy levels asked for.
+final class FakeTransitLocation implements TransitLocationPort {
+  /// Creates the fake.
+  FakeTransitLocation([this.fix]);
+
+  /// Answer of [current].
+  GeoFix? fix;
+
+  /// Privacy levels of the calls, in order.
+  final List<PrivacyLevel?> levels = [];
+
+  @override
+  Future<GeoFix?> current({CancelToken? cancel, PrivacyLevel? level}) async {
+    levels.add(level);
+    if (cancel?.isCancelled ?? false) return null;
+    return fix;
   }
 }
