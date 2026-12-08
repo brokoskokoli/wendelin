@@ -99,7 +99,9 @@ Future<T> orCancel<T>(Future<T> future, CancelToken? cancel) {
 }
 
 /// Sends [request] with [client] and decodes a JSON answer, mapping
-/// failures to [PortException]s that name [service] but never the key.
+/// failures (timeouts, network and TLS errors, error statuses, broken JSON)
+/// to [PortException]s that name [service] but never the key, the URL or
+/// certificate details. Nothing is retried.
 Future<Object?> sendForJson(
   http.Client client,
   http.BaseRequest request, {
@@ -128,6 +130,13 @@ Future<Object?> sendForJson(
     throw PortException(
       PortErrorKind.unavailable,
       '$service ist nicht erreichbar',
+    );
+  } on TlsException {
+    // Includes HandshakeException. `IOClient` does not wrap TLS failures in
+    // a ClientException; certificate details stay out of the message.
+    throw PortException(
+      PortErrorKind.unavailable,
+      '$service: sichere Verbindung fehlgeschlagen',
     );
   }
   final status = response.statusCode;

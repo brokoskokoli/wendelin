@@ -249,6 +249,39 @@ void main() {
       );
     });
 
+    test(
+      'TLS-Fehler ohne Schlüssel, Parameter und Zertifikatsdetails',
+      () async {
+        final errors = <Exception>[
+          const HandshakeException('CERTIFICATE_VERIFY_FAILED: expired'),
+          const TlsException('CERTIFICATE_VERIFY_FAILED: expired'),
+        ];
+        for (final error in errors) {
+          var calls = 0;
+          final client = MockClient((_) async {
+            calls++;
+            throw error;
+          });
+          final request = http.Request(
+            'GET',
+            Uri.parse('https://x.example/search?q=geheim&key=sk-test-123'),
+          )..headers['X-Api-Key'] = 'sk-test-123';
+          final e = await sendForJson(client, request, service: 'Dienst')
+              .then<PortException?>(
+                (_) => null,
+                onError: (Object e) => e as PortException,
+              );
+          expect(e, isNotNull, reason: '$error');
+          expect(e!.kind, PortErrorKind.unavailable);
+          expect(e.message, 'Dienst: sichere Verbindung fehlgeschlagen');
+          for (final secret in ['sk-test-123', 'geheim', 'q=', 'key', 'CERT']) {
+            expect(e.message, isNot(contains(secret)));
+          }
+          expect(calls, 1, reason: 'kein Wiederholungsversuch');
+        }
+      },
+    );
+
     test('Zeitüberschreitung', () async {
       final never = MockClient((_) => Completer<http.Response>().future);
       await expectLater(
