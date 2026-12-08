@@ -125,6 +125,37 @@ void main() {
     });
   });
 
+  group('Antwort im Overlay', () {
+    Widget answerSheet({required bool locked}) => OverlaySheet(
+      providerName: 'Claude',
+      privacy: PrivacyLevel.standard,
+      exchange: const OverlayExchange(request: 'Zug?', answer: 'A **b**'),
+      mic: MicState.idle,
+      levels: const [],
+      onMic: () {},
+      onClose: () {},
+      onKeyboard: () {},
+      onUndo: (_) {},
+      locked: locked,
+      onUnlock: locked ? () {} : null,
+    );
+
+    for (final locked in [false, true]) {
+      testWidgets(
+        '${locked ? 'gesperrt' : 'normal'}: Markdown im Antwortstil',
+        (tester) async {
+          setView(tester, screenSize);
+          await tester.pumpWidget(_app(answerSheet(locked: locked)));
+          final md = find.byType(MarkdownText);
+          expect(md, findsOneWidget);
+          expect(tester.widget<MarkdownText>(md).style, WText.answer);
+          expect(find.text('A b', findRichText: true), findsOneWidget);
+          expect(find.textContaining('**'), findsNothing);
+        },
+      );
+    }
+  });
+
   testWidgets('UserBubble bleibt bei 600 Zeichen bei 16', (tester) async {
     setView(tester, screenSize);
     await tester.pumpWidget(_app(UserBubble('x' * 600)));
