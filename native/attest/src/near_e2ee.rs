@@ -15,8 +15,9 @@
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use ed25519_dalek::{SigningKey, VerifyingKey};
+use getrandom::SysRng;
 use hkdf::Hkdf;
-use rand_core::{OsRng, RngCore};
+use rand_core::{Rng, UnwrapErr};
 use sha2::{Digest, Sha256, Sha512};
 use x25519_dalek::{PublicKey, StaticSecret};
 use zeroize::Zeroizing;
@@ -39,7 +40,7 @@ pub struct NearIdentity {
 /// Erzeugt eine frische Identität aus dem Betriebssystem-Zufall.
 pub fn generate_identity() -> NearIdentity {
     let mut seed = Zeroizing::new([0u8; KEY_LEN]);
-    OsRng.fill_bytes(&mut seed[..]);
+    UnwrapErr(SysRng).fill_bytes(&mut seed[..]);
     identity_from_seed(&seed)
 }
 
@@ -113,8 +114,8 @@ pub fn encrypt_with(
 pub fn encrypt(recipient_ed_public: &[u8], plaintext: &[u8]) -> Result<String, String> {
     let mut seed = Zeroizing::new([0u8; KEY_LEN]);
     let mut nonce = [0u8; NONCE_LEN];
-    OsRng.fill_bytes(&mut seed[..]);
-    OsRng.fill_bytes(&mut nonce);
+    UnwrapErr(SysRng).fill_bytes(&mut seed[..]);
+    UnwrapErr(SysRng).fill_bytes(&mut nonce);
     encrypt_with(recipient_ed_public, *seed, nonce, plaintext)
 }
 
@@ -238,7 +239,10 @@ mod tests {
         // Ed25519-Identitätspunkt (y = 1) hat Ordnung 1, sein Montgomery-Bild ist der Nullpunkt.
         let mut identity = [0u8; 32];
         identity[0] = 1;
-        assert!(encrypt(&identity, b"x").is_err());
+        assert_eq!(
+            encrypt(&identity, b"x").unwrap_err(),
+            "Schlüsselvereinbarung ungültig"
+        );
     }
 
     /// Eingefrorener Vektor, unabhängig mit PyNaCl/libsodium und `cryptography` (X25519,

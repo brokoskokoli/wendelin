@@ -11,8 +11,9 @@
 //! Geheimnisse (ephemere Schlüssel, Klartext) werden nie geloggt oder in Fehlertexte übernommen.
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
+use getrandom::SysRng;
 use hkdf::Hkdf;
-use rand_core::{OsRng, RngCore};
+use rand_core::{Rng, UnwrapErr};
 use sha2::Sha256;
 use x25519_dalek::{PublicKey, StaticSecret};
 use zeroize::Zeroizing;
@@ -33,7 +34,7 @@ pub struct E2eeKeypair {
 /// Erzeugt ein frisches X25519-Paar aus dem Betriebssystem-Zufall.
 pub fn generate_keypair() -> E2eeKeypair {
     let mut seed = [0u8; KEY_LEN];
-    OsRng.fill_bytes(&mut seed);
+    UnwrapErr(SysRng).fill_bytes(&mut seed);
     keypair_from_seed(seed)
 }
 
@@ -96,8 +97,8 @@ pub fn encrypt_with(
 pub fn encrypt(recipient_public: &[u8], plaintext: &[u8], aad: &[u8]) -> Result<String, String> {
     let mut seed = [0u8; KEY_LEN];
     let mut nonce = [0u8; NONCE_LEN];
-    OsRng.fill_bytes(&mut seed);
-    OsRng.fill_bytes(&mut nonce);
+    UnwrapErr(SysRng).fill_bytes(&mut seed);
+    UnwrapErr(SysRng).fill_bytes(&mut nonce);
     encrypt_with(recipient_public, seed, nonce, plaintext, aad)
 }
 
@@ -195,7 +196,10 @@ mod tests {
     #[test]
     fn low_order_point_is_rejected() {
         let zero = [0u8; 32];
-        assert!(encrypt(&zero, b"x", AAD).is_err());
+        assert_eq!(
+            encrypt(&zero, b"x", AAD).unwrap_err(),
+            "Schlüsselvereinbarung ungültig"
+        );
     }
 
     /// Eingefrorener Vektor, unabhängig mit Node.js `crypto` (X25519, HKDF-SHA256 ohne Salt,
