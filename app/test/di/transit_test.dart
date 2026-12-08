@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:wendelin/di/app_settings.dart';
+import 'package:wendelin/di/integration_specs.dart';
 import 'package:wendelin/di/preference_models.dart';
 import 'package:wendelin/di/preferences.dart';
 import 'package:wendelin/di/providers.dart';
@@ -245,6 +246,45 @@ void main() {
       cancel.cancel();
       expect(await pending, isNull);
     });
+  });
+
+  group('Integration', () {
+    test(
+      'steht in der Liste, lässt sich einschalten, drei Tools im Katalog',
+      () async {
+        expect(builtInIntegrationSpecs.map((s) => s.id), contains('transit'));
+        final c = TestEnv().container();
+        addTearDown(c.dispose);
+        final registry = c.read(toolRegistryProvider);
+        await registry.refresh();
+        expect(registry.status('transit'), IntegrationStatus.available);
+        expect(
+          registry
+              .catalogFor(PrivacyLevel.standard, sessionId: 's')
+              .lookup('transit__connections'),
+          isNull,
+        );
+        expect(
+          await c
+              .read(integrationActivatorProvider)
+              .setEnabled('transit', enabled: true),
+          IntegrationStatus.active,
+        );
+        expect(c.read(enabledIntegrationsProvider), contains('transit'));
+        expect(registry.status('transit'), IntegrationStatus.active);
+        final catalog = registry.catalogFor(
+          PrivacyLevel.standard,
+          sessionId: 's',
+        );
+        for (final name in const [
+          'transit__connections',
+          'transit__departures',
+          'transit__train_status',
+        ]) {
+          expect(catalog.lookup(name), isNotNull, reason: name);
+        }
+      },
+    );
   });
 
   group('Dienst', () {

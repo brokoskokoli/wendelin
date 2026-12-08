@@ -1,0 +1,5 @@
+{
+  "transit__connections": true,
+  "transit__departures": true,
+  "transit__train_status": true
+}
