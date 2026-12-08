@@ -11,6 +11,7 @@ import 'mcp/mcp_servers_screen.dart';
 import 'obsidian_screen.dart';
 import 'spotify_screen.dart';
 import 'todoist_screen.dart';
+import 'transit_screen.dart';
 import 'weather_screen.dart';
 import 'web_search_screen.dart';
 
@@ -27,6 +28,7 @@ Map<String, WidgetBuilder> integrationRoutes() => {
   AppRoutes.spotify: (_) => const SpotifyScreen(),
   AppRoutes.lists: (_) => const ListsScreen(),
   AppRoutes.weather: (_) => const WeatherScreen(),
+  AppRoutes.transit: (_) => const TransitScreen(),
   AppRoutes.webSearch: (_) => const WebSearchScreen(),
   AppRoutes.obsidian: (_) => const ObsidianScreen(),
 };

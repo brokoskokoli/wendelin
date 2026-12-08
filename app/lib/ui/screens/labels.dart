@@ -26,6 +26,7 @@ WIconData integrationIcon(String integrationId) => switch (integrationId) {
   'lists' => WIcons.cart,
   'web' => WIcons.globe,
   'weather' => WIcons.waves,
+  'transit' => WIcons.train,
   'obsidian' => WIcons.note,
   'bring' => WIcons.cart,
   'http' => WIcons.globe,

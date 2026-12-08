@@ -106,6 +106,7 @@ void main() {
       expect(integrationIcon('clipboard'), WIcons.clipboard);
       expect(integrationIcon('flashlight'), WIcons.flashlight);
       expect(integrationIcon('station'), WIcons.station);
+      expect(integrationIcon('transit'), WIcons.train);
       expect(integrationIcon('media'), WIcons.music);
       expect(integrationIcon('alarms'), WIcons.alarm);
       expect(integrationIcon('ha'), WIcons.home);

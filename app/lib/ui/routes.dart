@@ -68,6 +68,9 @@ abstract final class AppRoutes {
   /// Weather service and home place.
   static const weather = '/settings/weather';
 
+  /// Trains and public transport: home stop, GPS, service address.
+  static const transit = '/settings/transit';
+
   /// Memory entries.
   static const memory = '/settings/memory';
 

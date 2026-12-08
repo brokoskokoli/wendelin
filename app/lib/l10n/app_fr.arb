@@ -1600,6 +1600,38 @@
   "todoistStatusUnavailable": "Indisponible",
   "todoistStatusUnknown": "Inconnu",
   "todoistToken": "Jeton d’API",
+  "transitAttribution": "Données horaires : Transitous et sources de données, données cartographiques © contributeurs OpenStreetMap",
+  "transitAttributionLink": "transitous.org/sources",
+  "transitAttributionTitle": "Sources",
+  "transitGpsDenied": "Pas d’accès à la position",
+  "transitGpsDeniedDetail": "Autorisez-le dans les paramètres Android sous Autorisations → Position. En attendant, Wendelin utilise l’arrêt de résidence.",
+  "transitGpsOpenSettings": "Paramètres Android",
+  "transitGpsRationale": "Pour que Wendelin puisse indiquer les correspondances et les départs « d’ici », il a besoin de l’accès à la position. Android vous le demandera juste après. Wendelin ne lit la position que pour une question sans arrêt (jamais en arrière-plan), ne l’envoie pas aux modèles cloud en dessous de votre niveau de confidentialité et ne l’envoie au service d’horaires qu’arrondie. « Approximative » suffit.",
+  "transitHomeEmpty": "Aucun arrêt de résidence choisi",
+  "transitHomeHelp": "Utilisé lorsque vous ne nommez aucun arrêt et qu’aucune position GPS n’est disponible (case décochée, pas d’autorisation ou pas de signal).",
+  "transitHomeRemove": "Supprimer",
+  "transitHomeTitle": "Arrêt de résidence",
+  "transitIntro": "Arrêt : celui de la question, sinon le plus proche de la position GPS (si cochée), sinon l’arrêt de résidence. Le service d’horaires est gratuit et sans clé.",
+  "transitSearch": "Rechercher",
+  "transitSearchFailed": "Recherche d’arrêts injoignable, réessayez plus tard.",
+  "transitSearchLabel": "Rechercher un arrêt, p. ex. Kiel Hbf",
+  "transitSearchNone": "Aucun arrêt trouvé pour « {query} ».",
+  "@transitSearchNone": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "transitServiceHelp": "Par défaut Transitous. Une instance MOTIS personnelle fonctionne aussi, uniquement en https://.",
+  "transitServiceInvalid": "Saisissez une adresse commençant par https://.",
+  "transitServiceLabel": "Adresse du service",
+  "transitServiceReset": "Rétablir la valeur par défaut",
+  "transitSetupDetail": "Définir l’arrêt de résidence, la position GPS et l’adresse du service",
+  "transitSetupTitle": "Arrêt de résidence et service",
+  "transitTitle": "Trains et transports en commun",
+  "transitUseGps": "Utiliser la position GPS",
+  "transitUseGpsHelp": "Uniquement pour les questions sans arrêt. Le service d’horaires ne reçoit qu’une position approximative ; l’appareil choisit l’arrêt le plus proche.",
   "languageEnglish": "English",
   "languageFrench": "Français",
   "languageGerman": "Deutsch",

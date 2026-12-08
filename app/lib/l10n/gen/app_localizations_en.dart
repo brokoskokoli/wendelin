@@ -4686,6 +4686,92 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todoistToken => 'API token';
 
   @override
+  String get transitAttribution =>
+      'Timetable data: Transitous and data sources, map data © OpenStreetMap contributors';
+
+  @override
+  String get transitAttributionLink => 'transitous.org/sources';
+
+  @override
+  String get transitAttributionTitle => 'Sources';
+
+  @override
+  String get transitGpsDenied => 'No access to the location';
+
+  @override
+  String get transitGpsDeniedDetail =>
+      'Allow it in the Android settings under Permissions → Location. Until then Wendelin uses the home stop.';
+
+  @override
+  String get transitGpsOpenSettings => 'Android settings';
+
+  @override
+  String get transitGpsRationale =>
+      'For Wendelin to name connections and departures “from here”, it needs location access. Android will ask you right after this. Wendelin reads the position only for a question without a stop (never in the background), does not send it to cloud models below your privacy level and sends it to the timetable service only rounded. “Approximate” is enough.';
+
+  @override
+  String get transitHomeEmpty => 'No home stop chosen';
+
+  @override
+  String get transitHomeHelp =>
+      'Used when you name no stop and no GPS position is available (box unticked, no permission or no signal).';
+
+  @override
+  String get transitHomeRemove => 'Remove';
+
+  @override
+  String get transitHomeTitle => 'Home stop';
+
+  @override
+  String get transitIntro =>
+      'Stop: from the question, else the one nearest to the GPS position (if ticked), else the home stop. The timetable service is free and needs no key.';
+
+  @override
+  String get transitSearch => 'Search';
+
+  @override
+  String get transitSearchFailed => 'Stop search unreachable, try again later.';
+
+  @override
+  String get transitSearchLabel => 'Search a stop, e.g. Kiel Hbf';
+
+  @override
+  String transitSearchNone(String query) {
+    return 'No stop found for “$query”.';
+  }
+
+  @override
+  String get transitServiceHelp =>
+      'Default is Transitous. An own MOTIS instance works too, https:// only.';
+
+  @override
+  String get transitServiceInvalid =>
+      'Please enter an address starting with https://.';
+
+  @override
+  String get transitServiceLabel => 'Service address';
+
+  @override
+  String get transitServiceReset => 'Reset to default';
+
+  @override
+  String get transitSetupDetail =>
+      'Set home stop, GPS position and service address';
+
+  @override
+  String get transitSetupTitle => 'Home stop and service';
+
+  @override
+  String get transitTitle => 'Trains and public transport';
+
+  @override
+  String get transitUseGps => 'Use GPS position';
+
+  @override
+  String get transitUseGpsHelp =>
+      'Only for questions without a stop. The timetable service gets only an approximate position; the device picks the nearest stop.';
+
+  @override
   String get languageEnglish => 'English';
 
   @override

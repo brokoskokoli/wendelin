@@ -2680,6 +2680,38 @@
   "todoistStatusUnavailable": "Nicht verfügbar",
   "todoistStatusUnknown": "Unbekannt",
   "todoistToken": "API-Token",
+  "transitAttribution": "Fahrplandaten: Transitous und Datenquellen, Kartendaten © OpenStreetMap-Mitwirkende",
+  "transitAttributionLink": "transitous.org/sources",
+  "transitAttributionTitle": "Quellen",
+  "transitGpsDenied": "Kein Zugriff auf den Standort",
+  "transitGpsDeniedDetail": "In den Android-Einstellungen unter Berechtigungen → Standort erlauben. Bis dahin nimmt Wendelin die Heimathaltestelle.",
+  "transitGpsOpenSettings": "Android-Einstellungen",
+  "transitGpsRationale": "Damit Wendelin Verbindungen und Abfahrten „von hier“ nennen kann, braucht es den Standortzugriff. Android fragt dich gleich danach. Wendelin fragt die Position nur bei einer Frage ohne Haltestelle (nie im Hintergrund), schickt sie nicht an Cloud-Modelle unterhalb deiner Datenschutzstufe und an den Fahrplandienst nur gerundet. „Ungefähr“ reicht.",
+  "transitHomeEmpty": "Keine Heimathaltestelle gewählt",
+  "transitHomeHelp": "Wird genutzt, wenn du keine Haltestelle nennst und keine GPS-Position verfügbar ist (Haken aus, keine Berechtigung oder kein Empfang).",
+  "transitHomeRemove": "Entfernen",
+  "transitHomeTitle": "Heimathaltestelle",
+  "transitIntro": "Haltestelle: aus der Frage, sonst die nächste zur GPS-Position (wenn angehakt), sonst die Heimathaltestelle. Der Fahrplandienst ist kostenlos und braucht keinen Schlüssel.",
+  "transitSearch": "Suchen",
+  "transitSearchFailed": "Haltestellensuche nicht erreichbar, später erneut.",
+  "transitSearchLabel": "Haltestelle suchen, z. B. Kiel Hbf",
+  "transitSearchNone": "Keine Haltestelle zu „{query}“ gefunden.",
+  "@transitSearchNone": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "transitServiceHelp": "Standard ist Transitous. Eine eigene MOTIS-Instanz geht auch, nur mit https://.",
+  "transitServiceInvalid": "Bitte eine Adresse mit https:// eingeben.",
+  "transitServiceLabel": "Dienst-Adresse",
+  "transitServiceReset": "Auf Standard zurücksetzen",
+  "transitSetupDetail": "Heimathaltestelle, GPS-Position und Dienst-Adresse festlegen",
+  "transitSetupTitle": "Heimathaltestelle und Dienst",
+  "transitTitle": "Bahn und Nahverkehr",
+  "transitUseGps": "GPS-Position verwenden",
+  "transitUseGpsHelp": "Nur für Fragen ohne Haltestelle. Die Position geht nur ungefähr an den Fahrplandienst, die nächste Haltestelle wählt das Gerät.",
   "languageEnglish": "English",
   "languageFrench": "Français",
   "languageGerman": "Deutsch",

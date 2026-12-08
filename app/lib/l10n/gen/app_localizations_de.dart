@@ -4712,6 +4712,93 @@ class AppLocalizationsDe extends AppLocalizations {
   String get todoistToken => 'API-Token';
 
   @override
+  String get transitAttribution =>
+      'Fahrplandaten: Transitous und Datenquellen, Kartendaten © OpenStreetMap-Mitwirkende';
+
+  @override
+  String get transitAttributionLink => 'transitous.org/sources';
+
+  @override
+  String get transitAttributionTitle => 'Quellen';
+
+  @override
+  String get transitGpsDenied => 'Kein Zugriff auf den Standort';
+
+  @override
+  String get transitGpsDeniedDetail =>
+      'In den Android-Einstellungen unter Berechtigungen → Standort erlauben. Bis dahin nimmt Wendelin die Heimathaltestelle.';
+
+  @override
+  String get transitGpsOpenSettings => 'Android-Einstellungen';
+
+  @override
+  String get transitGpsRationale =>
+      'Damit Wendelin Verbindungen und Abfahrten „von hier“ nennen kann, braucht es den Standortzugriff. Android fragt dich gleich danach. Wendelin fragt die Position nur bei einer Frage ohne Haltestelle (nie im Hintergrund), schickt sie nicht an Cloud-Modelle unterhalb deiner Datenschutzstufe und an den Fahrplandienst nur gerundet. „Ungefähr“ reicht.';
+
+  @override
+  String get transitHomeEmpty => 'Keine Heimathaltestelle gewählt';
+
+  @override
+  String get transitHomeHelp =>
+      'Wird genutzt, wenn du keine Haltestelle nennst und keine GPS-Position verfügbar ist (Haken aus, keine Berechtigung oder kein Empfang).';
+
+  @override
+  String get transitHomeRemove => 'Entfernen';
+
+  @override
+  String get transitHomeTitle => 'Heimathaltestelle';
+
+  @override
+  String get transitIntro =>
+      'Haltestelle: aus der Frage, sonst die nächste zur GPS-Position (wenn angehakt), sonst die Heimathaltestelle. Der Fahrplandienst ist kostenlos und braucht keinen Schlüssel.';
+
+  @override
+  String get transitSearch => 'Suchen';
+
+  @override
+  String get transitSearchFailed =>
+      'Haltestellensuche nicht erreichbar, später erneut.';
+
+  @override
+  String get transitSearchLabel => 'Haltestelle suchen, z. B. Kiel Hbf';
+
+  @override
+  String transitSearchNone(String query) {
+    return 'Keine Haltestelle zu „$query“ gefunden.';
+  }
+
+  @override
+  String get transitServiceHelp =>
+      'Standard ist Transitous. Eine eigene MOTIS-Instanz geht auch, nur mit https://.';
+
+  @override
+  String get transitServiceInvalid =>
+      'Bitte eine Adresse mit https:// eingeben.';
+
+  @override
+  String get transitServiceLabel => 'Dienst-Adresse';
+
+  @override
+  String get transitServiceReset => 'Auf Standard zurücksetzen';
+
+  @override
+  String get transitSetupDetail =>
+      'Heimathaltestelle, GPS-Position und Dienst-Adresse festlegen';
+
+  @override
+  String get transitSetupTitle => 'Heimathaltestelle und Dienst';
+
+  @override
+  String get transitTitle => 'Bahn und Nahverkehr';
+
+  @override
+  String get transitUseGps => 'GPS-Position verwenden';
+
+  @override
+  String get transitUseGpsHelp =>
+      'Nur für Fragen ohne Haltestelle. Die Position geht nur ungefähr an den Fahrplandienst, die nächste Haltestelle wählt das Gerät.';
+
+  @override
   String get languageEnglish => 'English';
 
   @override

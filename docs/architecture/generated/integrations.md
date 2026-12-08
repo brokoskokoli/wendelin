@@ -27,3 +27,4 @@ Aus `app/lib/di/integrations/registry.dart` (Reihenfolge der Anzeige). Nicht abl
 | `gtasks` | `app/lib/di/integrations/google_tasks_spec.dart` | `packages/wendelin_integrations/lib/src/google_tasks/` | [gtasks.md](../integrations/gtasks.md) |
 | `contacts` | `app/lib/di/integrations/contacts_spec.dart` | `packages/wendelin_integrations/lib/src/contacts/` | [contacts.md](../integrations/contacts.md) |
 | `station` | `app/lib/di/integrations/station_spec.dart` | `packages/wendelin_integrations/lib/src/station/` | – |
+| `transit` | `app/lib/di/integrations/transit_spec.dart` | `packages/wendelin_integrations/lib/src/transit/` | [transit.md](../integrations/transit.md) |
