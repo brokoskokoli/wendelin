@@ -256,8 +256,20 @@ final class TransitTrainStatusTool extends IntegrationTool
   /// … to now plus [after].
   static const after = Duration(hours: 4);
 
-  /// Departures fetched for that window.
+  /// The window is fetched in parallel slices of this length, so that a
+  /// busy hub (S-Bahn, U-Bahn and regional trains) does not use up one
+  /// board before the train shows up.
+  static const slice = Duration(minutes: 90);
+
+  /// Departures fetched per slice (covers up to 200 departures per hour).
   static const boardSize = 300;
+
+  /// Start times of the slices covering [from] … [from] + [before] +
+  /// [after].
+  static List<DateTime> sliceStarts(DateTime from) => [
+    for (var t = from; t.isBefore(from.add(before + after)); t = t.add(slice))
+      t,
+  ];
 
   @override
   String get name => 'transit__train_status';
@@ -315,13 +327,19 @@ final class TransitTrainStatusTool extends IntegrationTool
       final stop = resolved.stop;
       final from = now.subtract(before);
       final until = now.add(after);
-      final board = await integration.service.departures(
-        stop.id,
-        time: from,
-        count: boardSize,
-        cancel: ctx.cancel,
-      );
-      final matches = board
+      final pages = await Future.wait([
+        for (final start in sliceStarts(from))
+          integration.service.departures(
+            stop.id,
+            time: start,
+            count: boardSize,
+            cancel: ctx.cancel,
+          ),
+      ]);
+      final seen = <(String, DateTime)>{};
+      final matches = pages
+          .expand((page) => page)
+          .where((d) => seen.add((d.tripId, d.scheduledTime)))
           .where(
             (d) =>
                 !d.scheduledTime.isBefore(from) &&
@@ -332,7 +350,7 @@ final class TransitTrainStatusTool extends IntegrationTool
       if (matches.isEmpty) {
         throw PortException(
           PortErrorKind.notFound,
-          'Zug ${ellipsize(train, 30)} fährt an dieser Haltestelle zwischen '
+          'Zug ${transitEscape(ellipsize(train, 30))} fährt an dieser Haltestelle zwischen '
           'vor 2 Stunden und in 4 Stunden nicht ab. Bahnhof nennen, an dem '
           'der Zug hält',
         );

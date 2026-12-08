@@ -28,7 +28,8 @@ final class FakeTransitService with FakeFailures implements TransitService {
   /// Answer of every [plan] call (cut to `count`).
   final List<TransitItinerary> itineraries;
 
-  /// Departure boards by stop id; unknown stops give an empty list.
+  /// Departure boards by stop id, in order; [departures] leaves out entries
+  /// scheduled before its `time`. Unknown stops give an empty list.
   final Map<String, List<TransitDeparture>> boards;
 
   /// Trips by trip id; unknown ids throw `PortException(notFound)`.
@@ -60,6 +61,9 @@ final class FakeTransitService with FakeFailures implements TransitService {
     ({String stopId, DateTime? time, int count, Set<TransitMode>? modes})
   >
   departureCalls = [];
+
+  /// Trip ids passed to [trip], in order.
+  final List<String> tripCalls = [];
 
   /// Number of calls of [method] (e.g. `'plan'`).
   int calls(String method) => methodCalls.where((m) => m == method).length;
@@ -137,12 +141,16 @@ final class FakeTransitService with FakeFailures implements TransitService {
       count: count,
       modes: modes,
     ));
-    return (boards[stopId] ?? const []).take(count).toList();
+    return (boards[stopId] ?? const [])
+        .where((d) => time == null || !d.scheduledTime.isBefore(time))
+        .take(count)
+        .toList();
   }
 
   @override
   Future<TransitTrip> trip(String tripId, {CancelToken? cancel}) async {
     _enter('trip', cancel);
+    tripCalls.add(tripId);
     return trips[tripId] ??
         (throw const PortException(
           PortErrorKind.notFound,

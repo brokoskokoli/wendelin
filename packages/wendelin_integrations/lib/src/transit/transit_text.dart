@@ -78,7 +78,7 @@ String transitEnvelope(
 ) {
   final a = [
     'kind="$kind"',
-    for (final e in attrs.entries) '${e.key}="${escapeDataAttr(e.value)}"',
+    for (final e in attrs.entries) '${e.key}="${transitEscape(e.value)}"',
   ].join(' ');
   final body = truncateText(
     escapeDataTags(lines.join('\n'), transitTags),

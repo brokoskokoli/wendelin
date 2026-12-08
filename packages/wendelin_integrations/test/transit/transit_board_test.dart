@@ -153,12 +153,18 @@ void main() {
         ...board,
       ];
       await status(make(), {'train': 'ICE 598', 'station': 'Hamburg'});
-      expect(service.departureCalls.single.time, at(9, 0));
-      expect(
-        service.departureCalls.single.count,
-        TransitTrainStatusTool.boardSize,
-      );
+      expect(service.departureCalls.map((c) => c.time), [
+        at(9, 0),
+        at(10, 30),
+        at(12, 0),
+        at(13, 30),
+      ]);
+      for (final call in service.departureCalls) {
+        expect(call.stopId, 'hh');
+        expect(call.count, TransitTrainStatusTool.boardSize);
+      }
       expect(service.methodCalls.last, 'trip');
+      expect(service.tripCalls.single, 't598');
       service.boards['hh'] = [
         dep('ICE 598', 'Berlin Hbf', at(15, 30), tripId: 't598'),
       ];
@@ -168,6 +174,26 @@ void main() {
       });
       expect(o.isError, isTrue, reason: o.text);
     });
+
+    test(
+      'volle Tafel an einem großen Knoten: Zug in 30 min gefunden',
+      () async {
+        // 300 dichte Abfahrten von jetzt minus 2 h bis jetzt füllen eine
+        // einzelne Tafel; der Zug fährt erst danach.
+        service.boards['hh'] = [
+          for (var i = 0; i < TransitTrainStatusTool.boardSize; i++)
+            dep('S 3', 'Stade', at(9, 0).add(Duration(seconds: 24 * i))),
+          dep('ICE 598', 'Berlin Hbf', at(11, 30), tripId: 't598'),
+        ];
+        final o = await status(make(), {
+          'train': 'ICE 598',
+          'station': 'Hamburg Hbf',
+        });
+        expect(o.isError, isFalse, reason: o.text);
+        expect(o.text, contains('train="ICE 598"'));
+        expect(service.tripCalls.single, 't598');
+      },
+    );
 
     test(
       'Verspätung, letzter und nächster Halt, Endhalt, Restfahrzeit, Ausfall',
@@ -233,6 +259,12 @@ void main() {
       expect(o.text, contains('Bahnhof nennen'));
       expect(o.text, isNot(contains('Hamburg')));
       expect(service.calls('trip'), 0);
+      final masked = await status(make(), {
+        'train': 'IC <b>"1"',
+        'station': 'Hamburg',
+      });
+      expect(masked.isError, isTrue);
+      expect(masked.text, contains('IC &lt;b&gt;&quot;1&quot;'));
     });
 
     test(
@@ -290,7 +322,7 @@ void main() {
       );
       final o = await status(make(), {'train': '598', 'station': 'Hamburg'});
       expect(o.isError, isFalse, reason: o.text);
-      expect(o.text, contains('train="ICE &lt;598>"'));
+      expect(o.text, contains('train="ICE &lt;598&gt;"'));
       expect(o.text, contains('ICE &lt;598&gt; nach &quot;Nord&quot;'));
       expect(o.text, contains('Verspätung aktuell: keine Echtzeitdaten'));
       expect(o.text, contains('Noch nicht abgefahren.'));
