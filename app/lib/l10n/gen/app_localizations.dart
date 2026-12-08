@@ -8109,6 +8109,84 @@ abstract class AppLocalizations {
   /// **'Quellen'**
   String get transitAttributionTitle;
 
+  /// No description provided for @transitDbApiKey.
+  ///
+  /// In de, this message translates to:
+  /// **'API-Key'**
+  String get transitDbApiKey;
+
+  /// No description provided for @transitDbAttribution.
+  ///
+  /// In de, this message translates to:
+  /// **'Echtzeit an DB-Bahnhöfen: Deutsche Bahn (Timetables API)'**
+  String get transitDbAttribution;
+
+  /// No description provided for @transitDbCheck.
+  ///
+  /// In de, this message translates to:
+  /// **'Prüfen'**
+  String get transitDbCheck;
+
+  /// No description provided for @transitDbClientId.
+  ///
+  /// In de, this message translates to:
+  /// **'Client-ID'**
+  String get transitDbClientId;
+
+  /// No description provided for @transitDbFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'DB-Abfahrtstafel nicht erreichbar, später erneut prüfen.'**
+  String get transitDbFailed;
+
+  /// No description provided for @transitDbHelp.
+  ///
+  /// In de, this message translates to:
+  /// **'Für genauere Echtzeit an DB-Bahnhöfen (Gleiswechsel, Ausfälle, Suche nach Zugnummer): im DB API Marketplace ein kostenloses Konto anlegen, dort den Free-Plan der Timetables API abonnieren und hier Client-ID und API-Key eintragen. Beide bleiben im geschützten Speicher des Geräts. Ohne Zugang nutzt Wendelin nur Transitous.'**
+  String get transitDbHelp;
+
+  /// No description provided for @transitDbNeedBoth.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte Client-ID und API-Key eintragen.'**
+  String get transitDbNeedBoth;
+
+  /// No description provided for @transitDbNone.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein DB-Zugang hinterlegt'**
+  String get transitDbNone;
+
+  /// No description provided for @transitDbOk.
+  ///
+  /// In de, this message translates to:
+  /// **'DB-Zugang funktioniert.'**
+  String get transitDbOk;
+
+  /// No description provided for @transitDbRejected.
+  ///
+  /// In de, this message translates to:
+  /// **'DB-Zugang abgelehnt, Schlüssel prüfen.'**
+  String get transitDbRejected;
+
+  /// No description provided for @transitDbRemove.
+  ///
+  /// In de, this message translates to:
+  /// **'Entfernen'**
+  String get transitDbRemove;
+
+  /// No description provided for @transitDbStored.
+  ///
+  /// In de, this message translates to:
+  /// **'DB-Zugang hinterlegt'**
+  String get transitDbStored;
+
+  /// No description provided for @transitDbTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'DB-Abfahrtstafel (optional)'**
+  String get transitDbTitle;
+
   /// No description provided for @transitGpsDenied.
   ///
   /// In de, this message translates to:

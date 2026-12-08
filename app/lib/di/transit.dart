@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:wendelin_core/wendelin_core.dart';
 import 'package:wendelin_integrations/wendelin_integrations.dart';
+import 'package:wendelin_storage/wendelin_storage.dart';
 
 import 'app_settings.dart';
 import 'preferences.dart';
@@ -46,6 +47,77 @@ final transitStopSearchProvider = Provider<TransitService>(
     ref.watch(transitConfigProvider.select((c) => c.baseUrl)),
   ),
 );
+
+/// [DbTimetablesSecrets] on the app's [SecretStore]: client id and API key
+/// of the user's own DB API Marketplace account (keys `transit.db.*`).
+/// Never settings JSON, SQLite, logs or exports.
+final class SecretStoreDbTimetablesSecrets implements DbTimetablesSecrets {
+  /// Creates the adapter.
+  SecretStoreDbTimetablesSecrets(SecretStore store)
+    : store = ScopedSecretStore(store, namespace);
+
+  /// The DB part of the device secret store.
+  final ScopedSecretStore store;
+
+  /// Prefix of all DB keys in the device secret store.
+  static const namespace = 'transit.db.';
+
+  /// Key of the client id (`transit.db.client_id` on the device).
+  static const clientIdKey = 'client_id';
+
+  /// Key of the API key (`transit.db.api_key` on the device).
+  static const apiKeyKey = 'api_key';
+
+  @override
+  Future<DbTimetablesAccess?> access() async {
+    final id = await store.read(clientIdKey);
+    final key = await store.read(apiKeyKey);
+    if (id == null || id.isEmpty || key == null || key.isEmpty) return null;
+    return DbTimetablesAccess(clientId: id, apiKey: key);
+  }
+
+  /// Stores [access].
+  Future<void> save(DbTimetablesAccess access) async {
+    await store.write(clientIdKey, access.clientId);
+    await store.write(apiKeyKey, access.apiKey);
+  }
+
+  /// Deletes the access data.
+  Future<void> clear() async {
+    await store.delete(clientIdKey);
+    await store.delete(apiKeyKey);
+  }
+
+  @override
+  String toString() => 'SecretStoreDbTimetablesSecrets(<verborgen>)';
+}
+
+/// Where the DB access data lives.
+final dbTimetablesSecretsProvider = Provider<SecretStoreDbTimetablesSecrets>(
+  (ref) => SecretStoreDbTimetablesSecrets(ref.watch(secretStoreProvider)),
+);
+
+/// The rail board of the DB Timetables API with the access from [secrets]
+/// (read anew for every request; without access it sends nothing).
+RailBoardService buildRailBoardService(
+  http.Client client,
+  DbTimetablesSecrets secrets,
+) => DbTimetablesService(client, secrets: secrets);
+
+/// Rail board for „Prüfen“ on the settings page with the given access;
+/// tests override it with a `FakeRailBoardService`.
+final railBoardCheckProvider =
+    Provider<RailBoardService Function(DbTimetablesAccess access)>((ref) {
+      final client = ref.watch(httpClientProvider);
+      return (access) => buildRailBoardService(client, _FixedAccess(access));
+    });
+
+final class _FixedAccess implements DbTimetablesSecrets {
+  const _FixedAccess(this._access);
+  final DbTimetablesAccess _access;
+  @override
+  Future<DbTimetablesAccess?> access() async => _access;
+}
 
 /// The current position for „from here“: the device position while the
 /// user ticked „GPS-Position verwenden“ on the transit page

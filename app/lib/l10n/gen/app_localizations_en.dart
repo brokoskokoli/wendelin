@@ -4696,6 +4696,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transitAttributionTitle => 'Sources';
 
   @override
+  String get transitDbApiKey => 'API key';
+
+  @override
+  String get transitDbAttribution =>
+      'Real time at DB stations: Deutsche Bahn (Timetables API)';
+
+  @override
+  String get transitDbCheck => 'Check';
+
+  @override
+  String get transitDbClientId => 'Client ID';
+
+  @override
+  String get transitDbFailed =>
+      'DB departure board unreachable, check again later.';
+
+  @override
+  String get transitDbHelp =>
+      'For more precise real time at DB stations (track changes, cancellations, search by train number): create a free account in the DB API Marketplace, subscribe to the free plan of the Timetables API there and enter the client ID and API key here. Both stay in the device\'s protected storage. Without access Wendelin uses Transitous only.';
+
+  @override
+  String get transitDbNeedBoth => 'Please enter the client ID and API key.';
+
+  @override
+  String get transitDbNone => 'No DB access stored';
+
+  @override
+  String get transitDbOk => 'DB access works.';
+
+  @override
+  String get transitDbRejected => 'DB access refused, check the keys.';
+
+  @override
+  String get transitDbRemove => 'Remove';
+
+  @override
+  String get transitDbStored => 'DB access stored';
+
+  @override
+  String get transitDbTitle => 'DB departure board (optional)';
+
+  @override
   String get transitGpsDenied => 'No access to the location';
 
   @override

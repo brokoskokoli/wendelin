@@ -289,4 +289,157 @@ void main() {
     await settle(tester);
     expect(opened, [Uri.parse('https://transitous.org/sources/')]);
   });
+
+  group('DB-Abfahrtstafel', () {
+    const id = 'platzhalter-id';
+    const apiKey = 'platzhalter-key';
+
+    ({TestEnv env, List<DbTimetablesAccess> checked}) setup(
+      FakeRailBoardService fake,
+    ) {
+      final checked = <DbTimetablesAccess>[];
+      final env = TestEnv(
+        enabled: const {'transit'},
+        extraOverrides: [
+          railBoardCheckProvider.overrideWithValue((access) {
+            checked.add(access);
+            return fake;
+          }),
+        ],
+      );
+      return (env: env, checked: checked);
+    }
+
+    Future<void> show(WidgetTester tester, String k) =>
+        tester.scrollUntilVisible(
+          key(k),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+
+    Future<void> tapKey(WidgetTester tester, String k) async {
+      await show(tester, k);
+      await tester.tap(key(k));
+      await settle(tester);
+    }
+
+    Future<void> enter(WidgetTester tester) async {
+      await show(tester, 'transitDbApiKey');
+      await tester.enterText(
+        find.descendant(
+          of: key('transitDbClientId'),
+          matching: find.byType(EditableText),
+        ),
+        id,
+      );
+      await tester.enterText(
+        find.descendant(
+          of: key('transitDbApiKey'),
+          matching: find.byType(EditableText),
+        ),
+        apiKey,
+      );
+    }
+
+    testWidgets('Felder verdeckt, Speichern legt den Zugang ab', (
+      tester,
+    ) async {
+      final s = setup(FakeRailBoardService());
+      await pumpPage(tester, s.env, const TransitScreen());
+      await show(tester, 'transitDbAttribution');
+      expect(find.text('DB-Abfahrtstafel (optional)'), findsOneWidget);
+      expect(find.text('Kein DB-Zugang hinterlegt'), findsOneWidget);
+      expect(
+        find.text('Echtzeit an DB-Bahnhöfen: Deutsche Bahn (Timetables API)'),
+        findsOneWidget,
+      );
+      for (final k in ['transitDbClientId', 'transitDbApiKey']) {
+        await show(tester, k);
+        final field = tester.widget<EditableText>(
+          find.descendant(of: key(k), matching: find.byType(EditableText)),
+        );
+        expect(field.obscureText, isTrue, reason: k);
+      }
+      await tapKey(tester, 'transitDbSave');
+      expect(
+        find.text('Bitte Client-ID und API-Key eintragen.'),
+        findsOneWidget,
+      );
+      expect(await s.env.secrets.listKeys(), isEmpty);
+
+      await enter(tester);
+      await tapKey(tester, 'transitDbSave');
+      expect(await s.env.secrets.listKeys(), {
+        'transit.db.client_id',
+        'transit.db.api_key',
+      });
+      expect(await s.env.secrets.read('transit.db.api_key'), apiKey);
+      expect(find.text('DB-Zugang hinterlegt'), findsOneWidget);
+      // Nichts davon in den Einstellungen.
+      expect(
+        (await s.env.storage.settings.get(AppSettings.transit)).toString(),
+        isNot(contains(apiKey)),
+      );
+    });
+
+    testWidgets('Prüfen: Erfolg mit dem gespeicherten Zugang', (tester) async {
+      final fake = FakeRailBoardService(
+        stations: const [
+          RailStation(eva: '8000105', name: 'Frankfurt(Main)Hbf'),
+        ],
+      );
+      final s = setup(fake);
+      await s.env.secrets.write('transit.db.client_id', id);
+      await s.env.secrets.write('transit.db.api_key', apiKey);
+      await pumpPage(tester, s.env, const TransitScreen());
+      expect(find.text('DB-Zugang hinterlegt'), findsOneWidget);
+      await tapKey(tester, 'transitDbCheck');
+      expect(fake.stationCalls, [TransitScreen.dbCheckStation]);
+      expect(s.checked.single.clientId, id);
+      expect(s.checked.single.apiKey, apiKey);
+      expect(find.text('DB-Zugang funktioniert.'), findsOneWidget);
+    });
+
+    testWidgets('Prüfen: abgelehnt und nicht erreichbar', (tester) async {
+      final fake = FakeRailBoardService(
+        error: const PortException(
+          PortErrorKind.unavailable,
+          RailBoardService.rejectedMessage,
+        ),
+      );
+      final s = setup(fake);
+      await pumpPage(tester, s.env, const TransitScreen());
+      await enter(tester);
+      await tapKey(tester, 'transitDbCheck');
+      expect(s.checked.single.apiKey, apiKey);
+      expect(
+        find.text('DB-Zugang abgelehnt, Schlüssel prüfen.'),
+        findsOneWidget,
+      );
+      // Prüfen speichert nicht.
+      expect(await s.env.secrets.listKeys(), isEmpty);
+
+      fake.error = const PortException(
+        PortErrorKind.unavailable,
+        DbTimetablesService.unreachableMessage,
+      );
+      await tapKey(tester, 'transitDbCheck');
+      expect(
+        find.text('DB-Abfahrtstafel nicht erreichbar, später erneut prüfen.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Entfernen löscht den Zugang', (tester) async {
+      final s = setup(FakeRailBoardService());
+      await s.env.secrets.write('transit.db.client_id', id);
+      await s.env.secrets.write('transit.db.api_key', apiKey);
+      await s.env.secrets.write('todoist.token', 'anderes');
+      await pumpPage(tester, s.env, const TransitScreen());
+      await tapKey(tester, 'transitDbRemove');
+      expect(await s.env.secrets.listKeys(), {'todoist.token'});
+      expect(find.text('Kein DB-Zugang hinterlegt'), findsOneWidget);
+      expect(key('transitDbRemove'), findsNothing);
+    });
+  });
 }
