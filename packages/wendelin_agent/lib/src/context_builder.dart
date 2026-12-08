@@ -306,9 +306,10 @@ final class ContextBuilder {
       ..writeln()
       ..writeln('Regeln:')
       ..writeln(
-        '- Antworte kurz, natürlich und gut vorlesbar: ganze Sätze, keine '
-        'Tabellen, kein Markdown, keine Aufzählungszeichen, keine URLs, '
-        'außer der Nutzer will sie ausdrücklich.',
+        '- Antworte kurz und natürlich. Markdown ist erlaubt, wenn es hilft: '
+        'eine Tabelle für Vergleiche, Verbindungen oder Vorhersagen mit '
+        'mehreren Werten, eine Liste für mehrere Punkte. Keine URLs, außer '
+        'der Nutzer will sie ausdrücklich.',
       )
       ..writeln(
         '- Antworte in der Sprache des Nutzers. Ohne Hinweis gilt die '
@@ -371,8 +372,8 @@ final class ContextBuilder {
   /// Style hint for spoken requests (WP41, stage 1).
   static const speechHint =
       'Sprachausgabe: Deine Antwort wird laut vorgelesen. Schreibe kurze, '
-      'ganze Sätze ohne Überschriften, Tabellen, Aufzählungszeichen und '
-      'Doppelpunkt-Aufzählungen. Nenne Listen als Satz („Milch, Brot und '
+      'ganze Sätze ohne Markdown, Überschriften, Tabellen, Aufzählungszeichen '
+      'und Doppelpunkt-Aufzählungen. Nenne Listen als Satz („Milch, Brot und '
       'Eier“). Schreibe Uhrzeiten, Daten und Zahlen so, wie man sie spricht '
       '(„um zehn Uhr“, „am Dienstag, dem 14.“). Höchstens drei Sätze; '
       'Details nur auf Nachfrage.';
@@ -381,8 +382,10 @@ final class ContextBuilder {
   static const twoVersionsHint =
       'Beginne jede Antwort mit einem Block <spoken>…</spoken>: der kurze '
       'Sprechtext (höchstens drei Sätze, in der Sprache des Nutzers, ohne '
-      'Markdown und Sonderzeichen). Danach folgt die geschriebene Antwort '
-      'mit allen Details für den Bildschirm, ohne den Block zu wiederholen. '
+      'Markdown und Sonderzeichen); die Regeln zur Sprachausgabe gelten nur '
+      'für diesen Block. Danach folgt die geschriebene Antwort mit allen '
+      'Details für den Bildschirm, ohne den Block zu wiederholen; sie darf '
+      'Markdown und Tabellen nutzen. '
       'Der Block steht immer ganz vorn, auch bei sehr kurzen Antworten.';
 
   static const _weekdays = [
