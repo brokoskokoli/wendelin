@@ -10,6 +10,7 @@ Verbindungen, Abfahrten und Zugstatus über die offene MOTIS-API von Transitous 
 | Einstellungen | `app/lib/ui/settings/transit_screen.dart`, Route `AppRoutes.transit` |
 | Texte | `app/lib/l10n/src/transit/` |
 | Vertrauen | `app/test/trust/transit.json` (alle drei Tools vertrauenswürdig: Fahrplandaten eines festen Dienstes) |
+| DB-Abfahrtstafel (optional) | Port `RailBoardService` (`rail_board_service.dart`), Adapter `DbTimetablesService` (`db_timetables_service.dart`), Fake `FakeRailBoardService`; Zugang `SecretStoreDbTimetablesSecrets`, Provider `dbTimetablesSecretsProvider`/`railBoardCheckProvider` in `app/lib/di/transit.dart` |
 
 ## Tools
 
@@ -29,6 +30,16 @@ Alle drei sind `NoNetworkTarget` (Argumente gehen nur an den eingestellten Diens
 
 **An den Dienst gehen:** Suchtexte für Haltestellen, Haltestellen-IDs, gewünschte Uhrzeit, Zugnummer (über die Abfahrtstafel), bei GPS nur auf zwei Nachkommastellen gerundete Koordinaten (Rahmen um den Punkt, mindestens etwa 1,5 km in jede Richtung). Jede Anfrage trägt den User-Agent `Wendelin/<Version> (+Projektseite)` ohne persönliche Daten. Kein Schlüssel, keine Kennung des Geräts.
 
+## DB-Abfahrtstafel (optional)
+
+Mit eigenem Zugang des Nutzers zur DB Timetables API (DB API Marketplace) ergänzen die Tools Gleise, Gleiswechsel und Ausfälle an DB-Bahnhöfen; ohne Zugang gilt nur Transitous, und an die DB geht keine Anfrage.
+
+- **Zugang:** Client-ID und API-Key nur im `SecretStore`, Namensraum `transit.db.` (`client_id`, `api_key`), nie in `AppSettings`, Logs oder Fehlertexten. Die Einstellungsseite hat den Abschnitt „DB-Abfahrtstafel (optional)“ mit Speichern, Prüfen (eine Abfrage an einem festen Bahnhof, ohne zu speichern) und Entfernen. Der Adapter liest den Zugang bei jeder Anfrage.
+- **Abfragen:** `station/<Name>` (Bahnhof zum Namen der Transitous-Haltestelle), `plan/<EVA>/<JJMMTT>/<HH>` je Plan-Stunde und `fchg/<EVA>` (Änderungen), zusammengeführt über die Halt-ID. Cache: Bahnhof und Plan 1 h, Änderungen 30 s.
+- **Zeitgrenze:** Die DB-Abfrage läuft parallel zu Transitous und hat eigene 6 s (`TransitIntegration.railBoardTimeout`); danach antworten die Tools ohne DB-Daten. Fehler der DB werden nie zum Tool-Fehler; nur ein abgelehnter Zugang (401/403) erscheint als Hinweis in der Antwort.
+- **Zuordnung:** Eine Transitous-Abfahrt bekommt den DB-Eintrag mit gleicher Kategorie und Zugnummer (sonst gleicher Kategorie und Linie) und einer Planzeit innerhalb von ± 2 min. `transit__departures` fragt die Tafel von t − 2 min bis t + 2 h; `transit__train_status` sucht den Zug zuerst in der DB-Tafel und nimmt Zeit und Verspätung aus der DB, wenn Transitous den Zug nicht kennt.
+- **An die DB gehen:** Bahnhofsname, EVA-Nummer, Datum und Stunde, dazu Client-ID und API-Key als Header. Keine Position.
+
 ## Standortregeln
 
 - Nur mit Haken „GPS-Position verwenden“ (`TransitConfig.useGps`, Standard aus). Die Berechtigung fragt die Seite beim Anhaken (Erklärung, dann `LocationPort.requestPermission`), nie beim Start; verweigert zeigt die Seite den Weg in die Android-Einstellungen.
@@ -42,9 +53,9 @@ Im Dienst, je Anfrage: Haltestellensuche und Haltestellen in der Nähe 24 h, Ver
 
 ## Quellenpflicht
 
-Transitous verlangt die Nennung der Datenquellen. Die Einstellungsseite zeigt „Fahrplandaten: Transitous und Datenquellen, Kartendaten © OpenStreetMap-Mitwirkende“ mit Link auf `https://transitous.org/sources/` (UI der App, kein Modelltext).
+Transitous verlangt die Nennung der Datenquellen. Die Einstellungsseite zeigt „Fahrplandaten: Transitous und Datenquellen, Kartendaten © OpenStreetMap-Mitwirkende“ mit Link auf `https://transitous.org/sources/` (UI der App, kein Modelltext). Der Abschnitt der DB-Abfahrtstafel nennt die Deutsche Bahn als Quelle.
 
 ## Grenzen
 
 - Kein Zug ohne Bahnhof: `transit__train_status` sucht in der Tafel eines Bezugshalts (genannt, sonst Heimathaltestelle oder nächste Haltestelle), eine Suche nur nach Zugnummer bietet die API nicht.
-- Gleiswechsel nur, wenn die Datenquelle sie liefert (in Deutschland die DB-Abfahrtstafel).
+- Gleiswechsel nur, wenn die Datenquelle sie liefert (in Deutschland die DB-Abfahrtstafel, nur mit eigenem Zugang).
