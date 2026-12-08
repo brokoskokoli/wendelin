@@ -15,6 +15,7 @@ export 'info_box.dart';
 export 'integration_tile.dart';
 export 'link_button.dart';
 export 'logo.dart';
+export 'markdown_text.dart';
 export 'meta_chip.dart';
 export 'mic_button.dart';
 export 'privacy_chip.dart';

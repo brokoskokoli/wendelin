@@ -150,6 +150,20 @@ final Map<String, List<Widget>> gallerySections = {
       large: true,
     ),
   ],
+  'Antwort Tabelle': const [
+    UserBubble('Zug nach Hamburg ab 8 Uhr?'),
+    AssistantText(
+      '**3 Verbindungen** ab 8 Uhr:\n'
+      '\n'
+      '| Ab | An | Dauer | Umst. | Zug |\n'
+      '|---|---|---:|---:|---|\n'
+      '| 08:02 | 09:10 | 1:08 | 0 | RE 1 |\n'
+      '| 08:32 | 09:45 | 1:13 | 1 | RB 2 |\n'
+      '| 09:02 | 10:10 | 1:08 | 0 | RE 1 |\n'
+      '\n'
+      'Am schnellsten: *08:02*, ohne Umstieg.',
+    ),
+  ],
   'IntegrationTile': [
     const SectionCard(
       children: [
