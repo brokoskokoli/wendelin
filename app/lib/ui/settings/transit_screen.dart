@@ -375,6 +375,10 @@ mixin _DbAccess on ConsumerState<TransitScreen> {
       status = e.message == RailBoardService.rejectedMessage
           ? (text: l.transitDbRejected, ok: false)
           : (text: l.transitDbFailed, ok: false);
+    } catch (_) {
+      // Any other failure (e.g. a header value the HTTP client rejects) is a
+      // failed check too; the buttons must not stay disabled.
+      status = (text: l.transitDbFailed, ok: false);
     }
     if (!mounted) return;
     setState(() {

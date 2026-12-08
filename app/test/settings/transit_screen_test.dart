@@ -8,6 +8,7 @@ import 'package:wendelin/di/transit_config.dart';
 import 'package:wendelin/ui/design/design.dart';
 import 'package:wendelin/ui/routes.dart';
 import 'package:wendelin/ui/settings/integration_routes.dart';
+import 'package:wendelin/ui/settings/settings_page.dart';
 import 'package:wendelin/ui/settings/settings_routes.dart';
 import 'package:wendelin/ui/settings/transit_screen.dart';
 import 'package:wendelin/ui/voice/microphone_access.dart';
@@ -427,6 +428,30 @@ void main() {
       expect(
         find.text('DB-Abfahrtstafel nicht erreichbar, später erneut prüfen.'),
         findsOneWidget,
+      );
+    });
+
+    testWidgets('Prüfen: unerwarteter Fehler gibt die Knöpfe frei', (
+      tester,
+    ) async {
+      final fake = FakeRailBoardService(
+        error: ArgumentError('ungültiger Header-Wert'),
+      );
+      final s = setup(fake);
+      await pumpPage(tester, s.env, const TransitScreen());
+      await enter(tester);
+      await tapKey(tester, 'transitDbCheck');
+      expect(
+        find.text('DB-Abfahrtstafel nicht erreichbar, später erneut prüfen.'),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<PrimaryButton>(key('transitDbSave')).onPressed,
+        isNotNull,
+      );
+      expect(
+        tester.widget<WideButton>(key('transitDbCheck')).onPressed,
+        isNotNull,
       );
     });
 
