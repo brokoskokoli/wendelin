@@ -113,6 +113,19 @@ void main() {
           cancelled: false,
           direction: 'München Hbf',
         ),
+        // Endet hier: nur Ankunft (ar ohne dp), Gleiswechsel der Ankunft.
+        RailBoardEntry(
+          category: 'S',
+          number: '31023',
+          line: '1',
+          scheduled: utc(8, 22, 50),
+          changed: utc(8, 22, 53),
+          scheduledTrack: '1',
+          changedTrack: '2',
+          cancelled: false,
+          direction: null,
+          arrival: true,
+        ),
         RailBoardEntry(
           category: 'RE',
           number: '4711',
@@ -151,12 +164,14 @@ void main() {
       ]);
       expect(board.first.trackChanged, isTrue);
       expect(board.first.track, '8');
+      expect(board.first.arrival, isFalse);
+      expect(board[1].trackChanged, isTrue);
     });
 
     test('lässt Abfahrten außerhalb der Spanne weg', () async {
       final board = await db(dbClient(seen))
           .board(hamburgEva, utc(8, 22, 50), utc(8, 23, 0));
-      expect(board.map((e) => e.number), ['4711', '1999']);
+      expect(board.map((e) => e.number), ['31023', '4711', '1999']);
     });
 
     test('Stunde ohne Daten (404) zählt als leer', () async {

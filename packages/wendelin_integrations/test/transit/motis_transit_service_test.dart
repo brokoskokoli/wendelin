@@ -276,6 +276,64 @@ void main() {
     test('unbekannte Haltestelle ergibt eine leere Liste', () async {
       expect(await motis(fixtureClient(seen)).departures('nix'), isEmpty);
     });
+
+    test('Ankünfte: arriveBy=true und Richtung LATER in der URL', () async {
+      await motis(fixtureClient(seen))
+          .departures(hamburgId, time: utc(14, 0), count: 4, arrivals: true);
+      final url = seen.single.url;
+      expect(url.path, '/sub/api/v6/stoptimes');
+      expect(url.queryParameters, {
+        'stopId': hamburgId,
+        'n': '4',
+        'time': '2026-12-08T14:00:00Z',
+        'arriveBy': 'true',
+        'direction': 'LATER',
+        'withAlerts': 'false',
+      });
+    });
+
+    test('Abfahrten fragen ohne arriveBy', () async {
+      await motis(fixtureClient(seen)).departures(hamburgId);
+      final q = seen.single.url.queryParameters;
+      expect(q.containsKey('arriveBy'), isFalse);
+      expect(q.containsKey('direction'), isFalse);
+    });
+
+    test('Ankünfte: Zeiten und Gleis der Ankunft', () async {
+      final board = await motis(fixtureClient(seen))
+          .departures(hamburgId, arrivals: true);
+      expect(board, hasLength(3));
+      final ends = board[1];
+      expect(ends.line, 'ICE 598');
+      expect(ends.tripId, '20261208_06:16_de-DELFI_ICE598');
+      expect(ends.headsign, 'Hamburg Hbf');
+      expect(ends.scheduledTime, utc(13, 4));
+      expect(ends.time, utc(13, 12));
+      expect(ends.delay, const Duration(minutes: 8));
+      expect(ends.track, '14');
+      expect(ends.scheduledTrack, '13');
+      // A train that goes on: arrival times, not departure times.
+      final through = board[0];
+      expect(through.tripId, iceTripId);
+      expect(through.scheduledTime, utc(12, 46));
+      expect(through.time, utc(13, 15));
+      final re = board[2];
+      expect(re.realtime, isFalse);
+      expect(re.time, isNull);
+      expect(re.scheduledTime, utc(13, 30));
+    });
+
+    test('Ankünfte und Abfahrten haben getrennte Cache-Einträge', () async {
+      final s = motis(fixtureClient(seen));
+      final dep = await s.departures(hamburgId);
+      final arr = await s.departures(hamburgId, arrivals: true);
+      expect(seen, hasLength(2));
+      expect(dep.first.line, 'ICE 1022');
+      expect(arr[1].line, 'ICE 598');
+      expect(() => arr.add(arr.first), throwsUnsupportedError);
+      await s.departures(hamburgId, arrivals: true);
+      expect(seen, hasLength(2));
+    });
   });
 
   group('trip', () {

@@ -167,14 +167,19 @@ final class MotisTransitService implements TransitService {
     DateTime? time,
     int count = 10,
     Set<TransitMode>? modes,
+    bool arrivals = false,
     CancelToken? cancel,
   }) async {
     cancel?.throwIfCancelled();
+    // `arriveBy=true` asks for arrivals; their default direction is
+    // EARLIER, so `LATER` keeps "the next ones from time" like departures.
+    // The parameters also give arrivals their own cache key.
     final url = _url('$timetableApi/stoptimes', {
       'stopId': stopId,
       'n': '$count',
       if (time != null) 'time': motisTime(time),
       if (modes != null && modes.isNotEmpty) 'mode': motisModes(modes),
+      if (arrivals) ...{'arriveBy': 'true', 'direction': 'LATER'},
       'withAlerts': 'false',
     });
     return _cached(url, departuresTtl, () async {
@@ -183,7 +188,8 @@ final class MotisTransitService implements TransitService {
       return _parse(() {
         final root = jsonMap(json);
         return List<TransitDeparture>.unmodifiable([
-          for (final s in jsonMaps(root['stopTimes'])) motisDeparture(s),
+          for (final s in jsonMaps(root['stopTimes']))
+            motisDeparture(s, arrival: arrivals),
         ]);
       });
     });

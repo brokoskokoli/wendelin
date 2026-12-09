@@ -78,6 +78,9 @@ void main() {
     boards: {
       'hbf': [departure],
     },
+    arrivalBoards: {
+      'hbf': [departure],
+    },
     trips: {'ice': trip},
   );
 

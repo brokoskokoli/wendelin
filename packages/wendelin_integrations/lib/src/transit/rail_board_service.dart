@@ -22,8 +22,9 @@ final class RailStation {
   String toString() => 'RailStation($eva, $name)';
 }
 
-/// One departure of a station's rail board: plan merged with the known
-/// changes. Times are UTC.
+/// One departure of a station's rail board, or the arrival of a train
+/// ending there ([arrival]): plan merged with the known changes. Times are
+/// UTC.
 final class RailBoardEntry {
   /// Creates the entry.
   const RailBoardEntry({
@@ -36,6 +37,7 @@ final class RailBoardEntry {
     required this.changedTrack,
     required this.cancelled,
     required this.direction,
+    this.arrival = false,
   });
 
   /// Train category, e.g. `ICE`, `RE`, `S`.
@@ -47,10 +49,11 @@ final class RailBoardEntry {
   /// Line indicator, e.g. `5` for `RE 5`; `null` if the service has none.
   final String? line;
 
-  /// Planned departure.
+  /// Planned departure (arrival if [arrival]).
   final DateTime scheduled;
 
-  /// Changed (expected or actual) departure; `null` without a change.
+  /// Changed (expected or actual) departure (arrival if [arrival]); `null`
+  /// without a change.
   final DateTime? changed;
 
   /// Planned track; `null` if unknown.
@@ -62,8 +65,13 @@ final class RailBoardEntry {
   /// The departure is cancelled.
   final bool cancelled;
 
-  /// Last station of the trip; `null` if unknown.
+  /// Last station of the trip; `null` if unknown or if the train ends
+  /// here.
   final String? direction;
+
+  /// The train ends at this station: times, tracks and cancellation are
+  /// those of its arrival.
+  final bool arrival;
 
   /// The track the train actually uses.
   String? get track => changedTrack ?? scheduledTrack;
@@ -85,7 +93,8 @@ final class RailBoardEntry {
       other.scheduledTrack == scheduledTrack &&
       other.changedTrack == changedTrack &&
       other.cancelled == cancelled &&
-      other.direction == direction;
+      other.direction == direction &&
+      other.arrival == arrival;
 
   @override
   int get hashCode => Object.hash(
@@ -98,11 +107,13 @@ final class RailBoardEntry {
     changedTrack,
     cancelled,
     direction,
+    arrival,
   );
 
   @override
   String toString() =>
-      'RailBoardEntry($category $number, ${scheduled.toIso8601String()})';
+      'RailBoardEntry($category $number, '
+      '${arrival ? 'an ' : ''}${scheduled.toIso8601String()})';
 }
 
 /// Departure board of rail stations with real time (track changes,
@@ -124,7 +135,8 @@ abstract interface class RailBoardService {
   /// station ([sameStationName]); `null` without any match.
   Future<RailStation?> findStation(String name, {CancelToken? cancel});
 
-  /// Departures at the station [eva] planned from [from] to [to], with
+  /// Departures at the station [eva] planned from [from] to [to], and the
+  /// arrivals of trains ending there ([RailBoardEntry.arrival]), with
   /// changes, ordered by planned time.
   Future<List<RailBoardEntry>> board(
     String eva,

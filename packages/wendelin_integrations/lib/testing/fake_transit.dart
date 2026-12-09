@@ -15,11 +15,13 @@ final class FakeTransitService with FakeFailures implements TransitService {
     Iterable<TransitStop> stops = const [],
     Iterable<TransitItinerary> itineraries = const [],
     Map<String, List<TransitDeparture>> boards = const {},
+    Map<String, List<TransitDeparture>> arrivalBoards = const {},
     Map<String, TransitTrip> trips = const {},
     this.error,
   }) : stops = [...stops],
        itineraries = [...itineraries],
        boards = {...boards},
+       arrivalBoards = {...arrivalBoards},
        trips = {...trips};
 
   /// Stops for [findStops] (name contains the query) and [nearbyStops].
@@ -31,6 +33,10 @@ final class FakeTransitService with FakeFailures implements TransitService {
   /// Departure boards by stop id, in order; [departures] leaves out entries
   /// scheduled before its `time`. Unknown stops give an empty list.
   final Map<String, List<TransitDeparture>> boards;
+
+  /// Arrival boards by stop id for `departures(arrivals: true)`, same rules
+  /// as [boards] (times are arrival times).
+  final Map<String, List<TransitDeparture>> arrivalBoards;
 
   /// Trips by trip id; unknown ids throw `PortException(notFound)`.
   final Map<String, TransitTrip> trips;
@@ -58,7 +64,13 @@ final class FakeTransitService with FakeFailures implements TransitService {
 
   /// Arguments of the [departures] calls, in order.
   final List<
-    ({String stopId, DateTime? time, int count, Set<TransitMode>? modes})
+    ({
+      String stopId,
+      DateTime? time,
+      int count,
+      Set<TransitMode>? modes,
+      bool arrivals,
+    })
   >
   departureCalls = [];
 
@@ -132,6 +144,7 @@ final class FakeTransitService with FakeFailures implements TransitService {
     DateTime? time,
     int count = 10,
     Set<TransitMode>? modes,
+    bool arrivals = false,
     CancelToken? cancel,
   }) async {
     _enter('departures', cancel);
@@ -141,8 +154,9 @@ final class FakeTransitService with FakeFailures implements TransitService {
       time: time,
       count: count,
       modes: modes,
+      arrivals: arrivals,
     ));
-    return (boards[stopId] ?? const [])
+    return ((arrivals ? arrivalBoards : boards)[stopId] ?? const [])
         .where((d) => time == null || !d.scheduledTime.isBefore(time))
         .take(count)
         .toList();
