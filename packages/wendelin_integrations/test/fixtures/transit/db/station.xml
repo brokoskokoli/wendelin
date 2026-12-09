@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetische Testdaten im Format der DB Timetables API. -->
+<stations>
+  <station name="Hamburg Hbf" eva="8002549" ds100="AH" p="7|8|11|12"/>
+  <station name="Hamburg-Harburg" eva="8000147" ds100="AHAR" p="1|2"/>
+</stations>

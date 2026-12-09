@@ -4747,6 +4747,48 @@ class AppLocalizationsFr extends AppLocalizations {
   String get transitAttributionTitle => 'Sources';
 
   @override
+  String get transitDbApiKey => 'Clé API';
+
+  @override
+  String get transitDbAttribution =>
+      'Temps réel dans les gares DB : Deutsche Bahn (Timetables API)';
+
+  @override
+  String get transitDbCheck => 'Vérifier';
+
+  @override
+  String get transitDbClientId => 'ID client';
+
+  @override
+  String get transitDbFailed =>
+      'Tableau des départs DB injoignable, vérifiez plus tard.';
+
+  @override
+  String get transitDbHelp =>
+      'Pour un temps réel plus précis dans les gares DB (changements de voie, suppressions, recherche par numéro de train) : créez un compte gratuit sur le DB API Marketplace, abonnez-vous au forfait gratuit de l\'API Timetables et saisissez ici l\'ID client et la clé API. Les deux restent dans le stockage protégé de l\'appareil. Sans accès, Wendelin utilise uniquement Transitous.';
+
+  @override
+  String get transitDbNeedBoth => 'Veuillez saisir l\'ID client et la clé API.';
+
+  @override
+  String get transitDbNone => 'Aucun accès DB enregistré';
+
+  @override
+  String get transitDbOk => 'L\'accès DB fonctionne.';
+
+  @override
+  String get transitDbRejected => 'Accès DB refusé, vérifiez les clés.';
+
+  @override
+  String get transitDbRemove => 'Supprimer';
+
+  @override
+  String get transitDbStored => 'Accès DB enregistré';
+
+  @override
+  String get transitDbTitle => 'Tableau des départs DB (facultatif)';
+
+  @override
   String get transitGpsDenied => 'Pas d’accès à la position';
 
   @override

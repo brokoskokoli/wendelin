@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetische Testdaten: Sollfahrplan Hamburg Hbf, 09.12.2026, 0 Uhr. -->
+<timetable station="Hamburg Hbf">
+  <s id="-1004-2612090012-1">
+    <tl f="F" t="p" o="80" c="IC" n="2020"/>
+    <dp pt="2612090012" pp="12" ppth="Bremen Hbf|Köln Hbf"/>
+  </s>
+</timetable>

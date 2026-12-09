@@ -3,6 +3,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../common/base_tool.dart' show truncateText;
 import '../common/data_envelope.dart';
 import '../common/time.dart' show germanClock;
+import 'rail_board_service.dart';
 import 'transit_models.dart';
 
 /// Tags of the data block around transit answers.
@@ -332,6 +333,30 @@ String describeTrainStatus({
   }
   return transitEnvelope('train_status', {
     'train': line,
+    'stop': stop.name,
+  }, lines);
+}
+
+/// The train status answer from the rail board alone (the timetable
+/// service does not know the trip): departure at [stop] with delay, track
+/// (change) and cancellation; no course of the trip.
+String describeRailStatus({
+  required TransitStop stop,
+  required RailBoardEntry entry,
+  required tz.Location zone,
+  List<String> notes = const [],
+}) {
+  final train = '${entry.category} ${entry.number}';
+  final direction = entry.direction;
+  final head = direction == null ? '' : ' nach ${transitEscape(direction)}';
+  final lines = <String>[
+    ...notes,
+    '${transitEscape(train)}$head: ${_join(['an ${transitEscape(stop.name)} ab '
+        '${timeWithDelay(entry.scheduled, entry.changed, zone)}', trackText(entry.track, entry.scheduledTrack), if (entry.cancelled) 'fällt dort aus'])}',
+    'Fahrtverlauf und Restfahrzeit nicht verfügbar.',
+  ];
+  return transitEnvelope('train_status', {
+    'train': train,
     'stop': stop.name,
   }, lines);
 }

@@ -4722,6 +4722,48 @@ class AppLocalizationsDe extends AppLocalizations {
   String get transitAttributionTitle => 'Quellen';
 
   @override
+  String get transitDbApiKey => 'API-Key';
+
+  @override
+  String get transitDbAttribution =>
+      'Echtzeit an DB-Bahnhöfen: Deutsche Bahn (Timetables API)';
+
+  @override
+  String get transitDbCheck => 'Prüfen';
+
+  @override
+  String get transitDbClientId => 'Client-ID';
+
+  @override
+  String get transitDbFailed =>
+      'DB-Abfahrtstafel nicht erreichbar, später erneut prüfen.';
+
+  @override
+  String get transitDbHelp =>
+      'Für genauere Echtzeit an DB-Bahnhöfen (Gleiswechsel, Ausfälle, Suche nach Zugnummer): im DB API Marketplace ein kostenloses Konto anlegen, dort den Free-Plan der Timetables API abonnieren und hier Client-ID und API-Key eintragen. Beide bleiben im geschützten Speicher des Geräts. Ohne Zugang nutzt Wendelin nur Transitous.';
+
+  @override
+  String get transitDbNeedBoth => 'Bitte Client-ID und API-Key eintragen.';
+
+  @override
+  String get transitDbNone => 'Kein DB-Zugang hinterlegt';
+
+  @override
+  String get transitDbOk => 'DB-Zugang funktioniert.';
+
+  @override
+  String get transitDbRejected => 'DB-Zugang abgelehnt, Schlüssel prüfen.';
+
+  @override
+  String get transitDbRemove => 'Entfernen';
+
+  @override
+  String get transitDbStored => 'DB-Zugang hinterlegt';
+
+  @override
+  String get transitDbTitle => 'DB-Abfahrtstafel (optional)';
+
+  @override
   String get transitGpsDenied => 'Kein Zugriff auf den Standort';
 
   @override

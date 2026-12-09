@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetische Testdaten: bekannte Änderungen Hamburg Hbf. -->
+<timetable station="Hamburg Hbf" eva="8002549">
+  <s id="-1001-2612082346-5" eva="8002549">
+    <ar ct="2612082345" cp="8"/>
+    <dp ct="2612082351" cp="8"/>
+  </s>
+  <s id="-1004-2612090012-1" eva="8002549">
+    <dp cs="c" clt="2612082210"/>
+  </s>
+  <s id="-1005-2612082358-1" eva="8002549">
+    <tl f="F" t="a" o="80" c="ICE" n="1999"/>
+    <dp pt="2612082358" pp="9" ps="a" ppth="Berlin Hbf"/>
+  </s>
+  <s id="-1006-2612081105-3" eva="8002549">
+    <dp ct="2612081109"/>
+  </s>
+</timetable>
