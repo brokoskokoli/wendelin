@@ -1,5 +1,10 @@
 import 'package:wendelin_core/wendelin_core.dart'
-    show topicWordsByLanguage, topicWordsFor;
+    show
+        TopicStem,
+        containsTopicStems,
+        topicStems,
+        topicWordsByLanguage,
+        topicWordsFor;
 
 import 'routing_text.dart';
 
@@ -33,8 +38,8 @@ final class KeywordToolCategoryMatcher implements ToolCategoryMatcher {
   }) : _topics = _prepare(topics ?? defaultTopics),
        _verbs = _prepare(verbs ?? defaultVerbs);
 
-  final Map<String, List<List<String>>> _topics;
-  final Map<String, List<List<String>>> _verbs;
+  final Map<String, List<List<TopicStem>>> _topics;
+  final Map<String, List<List<TopicStem>>> _verbs;
 
   /// Topic stems per integration id, all languages merged (shared lists of
   /// `wendelin_core`, see `topic_words/README.md`); `alarm` stays as an alias
@@ -76,14 +81,15 @@ final class KeywordToolCategoryMatcher implements ToolCategoryMatcher {
     ],
   };
 
-  static Map<String, List<List<String>>> _prepare(
+  static Map<String, List<List<TopicStem>>> _prepare(
     Map<String, List<String>> lists,
   ) => {
     for (final MapEntry(:key, :value) in lists.entries)
       key: [
         for (final w in value)
-          if (RoutingText.normalize(w) case final n when n.isNotEmpty)
-            n.split(' '),
+          if (topicStems(w, fold: RoutingText.normalize) case final s
+              when s.isNotEmpty)
+            s,
       ],
   };
 
@@ -96,22 +102,10 @@ final class KeywordToolCategoryMatcher implements ToolCategoryMatcher {
     final words = text.normalized.isEmpty
         ? const <String>[]
         : text.normalized.split(' ');
-    if (!topics.any((t) => _containsStems(words, t))) return false;
+    if (!topics.any((t) => containsTopicStems(words, t))) return false;
     if (dot < 0) return true;
     final verbs = _verbs[category.substring(dot + 1)];
     if (verbs == null) return false;
-    return verbs.any((v) => _containsStems(words, v));
-  }
-
-  /// Whether [words] contains consecutive words starting with [stems].
-  static bool _containsStems(List<String> words, List<String> stems) {
-    for (var i = 0; i + stems.length <= words.length; i++) {
-      var ok = true;
-      for (var j = 0; j < stems.length && ok; j++) {
-        ok = words[i + j].startsWith(stems[j]);
-      }
-      if (ok) return true;
-    }
-    return false;
+    return verbs.any((v) => containsTopicStems(words, v));
   }
 }

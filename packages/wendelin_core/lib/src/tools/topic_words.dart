@@ -27,7 +27,8 @@ Map<String, List<String>> topicWordsFor(String? languageTag) {
 
 /// Integration ids whose topic words (in [languageTag]'s language) occur in
 /// [text], in the order of the word list. Words are stems on word
-/// boundaries; case and diacritics do not matter ([foldForMatch]).
+/// boundaries unless marked as whole words ([wholeWordMarker]); case and
+/// diacritics do not matter ([foldForMatch]).
 List<String> topicIntegrationsIn(String text, {String? languageTag}) =>
     topicIntegrationsWith(text, topicWordsFor(languageTag));
 
@@ -39,19 +40,63 @@ List<String> topicIntegrationsWith(
   final folded = foldForMatch(text);
   if (folded.isEmpty) return const [];
   final words = folded.split(' ');
-  return [
+  final prepared = _prepared[topics] ??= {
     for (final MapEntry(:key, :value) in topics.entries)
-      if (value.any((phrase) => _hasStems(words, foldForMatch(phrase)))) key,
+      key: [for (final phrase in value) topicStems(phrase)],
+  };
+  return [
+    for (final MapEntry(:key, :value) in prepared.entries)
+      if (value.any((stems) => containsTopicStems(words, stems))) key,
   ];
 }
 
-bool _hasStems(List<String> words, String phrase) {
-  if (phrase.isEmpty) return false;
-  final stems = phrase.split(' ');
+/// Prepared phrases per topic map (the lists are constant, so each map is
+/// folded once).
+final _prepared = Expando<Map<String, List<List<TopicStem>>>>();
+
+/// Appended to a word of a topic phrase, the word must match a whole word
+/// of the request instead of its beginning: `'tram='` matches „tram“ but
+/// not „trampoline“, `'der zug='` matches „der Zug“ but not „der Zugang“.
+const wholeWordMarker = '=';
+
+/// One prepared word of a topic phrase: [text] is folded, [whole] means
+/// the request word must equal it (else it must start with it).
+typedef TopicStem = ({String text, bool whole});
+
+/// Splits [phrase] into its prepared words: the [wholeWordMarker] is taken
+/// off before folding with [fold] (default [foldForMatch]). A word that
+/// folds into several words (apostrophe, hyphen) keeps the marker on its
+/// last part. An empty phrase gives no words (it never matches).
+List<TopicStem> topicStems(
+  String phrase, {
+  String Function(String) fold = foldForMatch,
+}) {
+  final stems = <TopicStem>[];
+  for (final token in phrase.split(' ')) {
+    final whole = token.endsWith(wholeWordMarker);
+    final body = whole
+        ? token.substring(0, token.length - wholeWordMarker.length)
+        : token;
+    final folded = fold(body);
+    if (folded.isEmpty) continue;
+    final parts = folded.split(' ');
+    for (var i = 0; i < parts.length; i++) {
+      stems.add((text: parts[i], whole: whole && i == parts.length - 1));
+    }
+  }
+  return stems;
+}
+
+/// Whether [words] (a folded text split at spaces) contains consecutive
+/// words matching [stems] (see [TopicStem]); no [stems] never match.
+bool containsTopicStems(List<String> words, List<TopicStem> stems) {
+  if (stems.isEmpty) return false;
   for (var i = 0; i + stems.length <= words.length; i++) {
     var ok = true;
     for (var j = 0; j < stems.length && ok; j++) {
-      ok = words[i + j].startsWith(stems[j]);
+      final (:text, :whole) = stems[j];
+      final word = words[i + j];
+      ok = whole ? word == text : word.startsWith(text);
     }
     if (ok) return true;
   }
