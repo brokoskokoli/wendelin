@@ -76,7 +76,9 @@ void e2eCiListChecks(SelfCheck t) {
     _has(_check(_ok.replaceFirst('ci:\n', '')), 'vor `ci:`'),
     'Eintrag ohne Abschnitt',
   );
+}
 
+void e2eCatalogChecks(SelfCheck t) {
   t.group('e2e_ci Modellkatalog');
   final src = r'''
 const _base =

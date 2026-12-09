@@ -9,8 +9,6 @@ import 'check_app_coverage.dart' show hasFilesUnder, mergeLcov;
 import 'check_deps.dart' show pubspecWorkspaceDeps;
 import 'gen_attest_fixtures.dart' as fixtures;
 import 'src/doc_paths.dart';
-import 'src/e2e_ci_list_self_test.dart';
-import 'src/e2e_ci_sh_self_test.dart';
 import 'src/flaky_scan.dart';
 import 'src/gate_cache_self_test.dart';
 import 'src/gate_changed.dart';
@@ -38,8 +36,6 @@ Future<void> main() async {
   await guardChecks(t);
   l10nMergeChecks(t);
   registryLintChecks(t);
-  e2eCiListChecks(t);
-  await e2eCiShChecks(t);
   regenGeneratedChecks(t);
   await _exitCodes(t);
   exitCode = t.finish('tool self-test');

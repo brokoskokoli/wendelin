@@ -2,6 +2,7 @@
 // tool/e2e_android.sh, kein echter Emulator.
 import 'dart:io';
 
+import 'e2e_ci_list_self_test.dart';
 import 'self_check.dart';
 
 const _fakeAdb = r'''#!/usr/bin/env bash
@@ -26,7 +27,10 @@ if grep -qx "$t" "$d/red.txt" 2>/dev/null; then echo "Fehler in $t"; exit 3; fi
 exit 0
 ''';
 
-Future<void> e2eCiShChecks(SelfCheck t) async {
+/// Selbsttests der CI-Liste (Format, Katalog) und von tool/e2e_ci.sh.
+Future<void> e2eCiChecks(SelfCheck t) async {
+  e2eCiListChecks(t);
+  e2eCatalogChecks(t);
   t.group('e2e_ci.sh');
   final dir = Directory.systemTemp.createTempSync('e2e_ci_selftest_');
   try {
@@ -34,94 +38,104 @@ Future<void> e2eCiShChecks(SelfCheck t) async {
     File('${dir.path}/runner').writeAsStringSync(_fakeRunner);
     Process.runSync('chmod', ['+x', '${dir.path}/adb', '${dir.path}/runner']);
     final c = _Ci(dir.path);
-
-    // Zwei Tests, einer rot, einer mit Modellen.
-    c.reset(red: 'overlay_e2e_test.dart');
-    var r = c.run(['transit_e2e_test.dart', 'overlay_e2e_test.dart']);
-    t.eq(r.exitCode, 1, 'ein roter Test: Exit 1');
-    final out = '${r.stdout}';
-    t.isTrue(
-      RegExp(r'grün +transit_e2e_test\.dart').hasMatch(out),
-      'grüne Zeile je Test: $out',
-    );
-    t.isTrue(
-      RegExp(r'rot +overlay_e2e_test\.dart .*Exit 3').hasMatch(out),
-      'rote Zeile mit Exit-Code',
-    );
-    t.isTrue(
-      out.contains('    | Fehler in overlay_e2e_test.dart') &&
-          !out.contains('Zeile 20 <&>') &&
-          out.contains('Zeile 60 <&>'),
-      'bei Rot nur die letzten E2E_TAIL Zeilen',
-    );
-    t.isTrue(out.contains('1 grün, 1 rot'), 'Zusammenfassung');
-    final calls = c.read('calls.txt');
-    t.isTrue(
-      calls.contains(
-            'transit_e2e_test.dart models= keep=1 allow= live= '
-            'device=emulator-5554',
-          ) &&
-          calls.contains('overlay_e2e_test.dart models=/m keep=1'),
-      'Modelle nur für models-Tests, Emulator bleibt, keine Freigaben: $calls',
-    );
-    t.isTrue(
-      calls.indexOf('transit') < calls.indexOf('overlay'),
-      'Reihenfolge der Liste',
-    );
-    final junit = c.read('art/junit.xml');
-    t.isTrue(
-      junit.contains('tests="2" failures="1"') &&
-          junit.contains('<failure message="Exit 3">') &&
-          junit.contains('Zeile 60 &lt;&amp;&gt;'),
-      'junit.xml mit maskiertem Fehlertext',
-    );
-    t.isTrue(
-      File('${dir.path}/art/transit_e2e_test.log').existsSync(),
-      'Log je Test im Artefakt-Ordner',
-    );
-
-    c.reset();
-    r = c.run(['transit_e2e_test.dart']);
-    t.eq(r.exitCode, 0, 'alles grün: Exit 0');
-
-    c.reset(qemu: '0');
-    r = c.run(['transit_e2e_test.dart']);
-    t.isTrue(
-      r.exitCode == 1 && '${r.stderr}'.contains('ro.kernel.qemu'),
-      'Gerät ohne ro.kernel.qemu=1 wird abgelehnt',
-    );
-    t.eq(c.read('calls.txt'), '', 'kein Lauf auf einem echten Gerät');
-
-    c.reset(devices: 'R58ABC\tdevice\n');
-    r = c.run(['transit_e2e_test.dart'], device: 'R58ABC');
-    t.isTrue(
-      r.exitCode == 1 && '${r.stderr}'.contains('kein Emulator'),
-      'DEVICE mit fremder Seriennummer wird abgelehnt',
-    );
-
-    c.reset(devices: 'emulator-5554\tdevice\nemulator-5556\tdevice\n');
-    r = c.run(['transit_e2e_test.dart'], device: null);
-    t.isTrue(
-      r.exitCode == 1 && '${r.stderr}'.contains('genau einen'),
-      'ohne DEVICE und mit zwei Emulatoren: Abbruch',
-    );
-
-    c.reset(devices: 'R58ABC\tdevice\nemulator-5556\tdevice\n');
-    r = c.run(['transit_e2e_test.dart'], device: null);
-    t.isTrue(
-      r.exitCode == 0 && c.read('calls.txt').contains('device=emulator-5556'),
-      'ohne DEVICE: der einzige Emulator, echtes Gerät daneben stört nicht',
-    );
-
-    c.reset();
-    r = c.run(['speaker_e2e_test.dart']);
-    t.isTrue(
-      r.exitCode == 1 && '${r.stderr}'.contains('nicht in der CI-Liste'),
-      'ausgeschlossener Test wird nicht ausgeführt',
-    );
+    _results(t, c);
+    _devices(t, c);
   } finally {
     dir.deleteSync(recursive: true);
   }
+}
+
+/// Ausgabe, Exit-Code, Artefakte und Umgebung der Läufe.
+void _results(SelfCheck t, _Ci c) {
+  // Zwei Tests, einer rot, einer mit Modellen.
+  c.reset(red: 'overlay_e2e_test.dart');
+  var r = c.run(['transit_e2e_test.dart', 'overlay_e2e_test.dart']);
+  t.eq(r.exitCode, 1, 'ein roter Test: Exit 1');
+  final out = '${r.stdout}';
+  t.isTrue(
+    RegExp(r'grün +transit_e2e_test\.dart').hasMatch(out),
+    'grüne Zeile je Test: $out',
+  );
+  t.isTrue(
+    RegExp(r'rot +overlay_e2e_test\.dart .*Exit 3').hasMatch(out),
+    'rote Zeile mit Exit-Code',
+  );
+  t.isTrue(
+    out.contains('    | Fehler in overlay_e2e_test.dart') &&
+        !out.contains('Zeile 20 <&>') &&
+        out.contains('Zeile 60 <&>'),
+    'bei Rot nur die letzten E2E_TAIL Zeilen',
+  );
+  t.isTrue(out.contains('1 grün, 1 rot'), 'Zusammenfassung');
+  final calls = c.read('calls.txt');
+  t.isTrue(
+    calls.contains(
+          'transit_e2e_test.dart models= keep=1 allow= live= '
+          'device=emulator-5554',
+        ) &&
+        calls.contains('overlay_e2e_test.dart models=/m keep=1'),
+    'Modelle nur für models-Tests, Emulator bleibt, keine Freigaben: $calls',
+  );
+  t.isTrue(
+    calls.indexOf('transit') < calls.indexOf('overlay'),
+    'Reihenfolge der Liste',
+  );
+  final junit = c.read('art/junit.xml');
+  t.isTrue(
+    junit.contains('tests="2" failures="1"') &&
+        junit.contains('<failure message="Exit 3">') &&
+        junit.contains('Zeile 60 &lt;&amp;&gt;'),
+    'junit.xml mit maskiertem Fehlertext',
+  );
+  t.isTrue(
+    File('${c.dir}/art/transit_e2e_test.log').existsSync(),
+    'Log je Test im Artefakt-Ordner',
+  );
+
+  c.reset();
+  r = c.run(['transit_e2e_test.dart']);
+  t.eq(r.exitCode, 0, 'alles grün: Exit 0');
+}
+
+/// Geräteauswahl, Schutz vor echten Geräten, Auswahl der Tests.
+void _devices(SelfCheck t, _Ci c) {
+  ProcessResult r;
+
+  c.reset(qemu: '0');
+  r = c.run(['transit_e2e_test.dart']);
+  t.isTrue(
+    r.exitCode == 1 && '${r.stderr}'.contains('ro.kernel.qemu'),
+    'Gerät ohne ro.kernel.qemu=1 wird abgelehnt',
+  );
+  t.eq(c.read('calls.txt'), '', 'kein Lauf auf einem echten Gerät');
+
+  c.reset(devices: 'R58ABC\tdevice\n');
+  r = c.run(['transit_e2e_test.dart'], device: 'R58ABC');
+  t.isTrue(
+    r.exitCode == 1 && '${r.stderr}'.contains('kein Emulator'),
+    'DEVICE mit fremder Seriennummer wird abgelehnt',
+  );
+
+  c.reset(devices: 'emulator-5554\tdevice\nemulator-5556\tdevice\n');
+  r = c.run(['transit_e2e_test.dart'], device: null);
+  t.isTrue(
+    r.exitCode == 1 && '${r.stderr}'.contains('genau einen'),
+    'ohne DEVICE und mit zwei Emulatoren: Abbruch',
+  );
+
+  c.reset(devices: 'R58ABC\tdevice\nemulator-5556\tdevice\n');
+  r = c.run(['transit_e2e_test.dart'], device: null);
+  t.isTrue(
+    r.exitCode == 0 && c.read('calls.txt').contains('device=emulator-5556'),
+    'ohne DEVICE: der einzige Emulator, echtes Gerät daneben stört nicht',
+  );
+
+  c.reset();
+  r = c.run(['speaker_e2e_test.dart']);
+  t.isTrue(
+    r.exitCode == 1 && '${r.stderr}'.contains('nicht in der CI-Liste'),
+    'ausgeschlossener Test wird nicht ausgeführt',
+  );
 }
 
 final class _Ci {
