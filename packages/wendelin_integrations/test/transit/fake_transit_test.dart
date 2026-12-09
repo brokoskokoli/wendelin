@@ -106,6 +106,20 @@ void main() {
     await expectLater(fake.findStops('x'), throwsA(isA<PortException>()));
   });
 
+  test('Ankünfte aus arrivalBoards, Aufruf mit arrivals', () async {
+    final fake = FakeTransitService(
+      boards: {
+        'a': [departure],
+      },
+    );
+    expect(await fake.departures('a', arrivals: true), isEmpty);
+    expect(fake.departureCalls.single.arrivals, isTrue);
+    fake.arrivalBoards['a'] = [departure];
+    expect(await fake.departures('a', arrivals: true), [departure]);
+    expect(await fake.departures('a'), [departure]);
+    expect(fake.departureCalls.last.arrivals, isFalse);
+  });
+
   test('Modelle vergleichen nach Wert', () {
     expect(TransitPlace.stop(hbf), TransitPlace.stop(hbf));
     expect(TransitTrip(line: trip.line, stops: [...trip.stops]), trip);
