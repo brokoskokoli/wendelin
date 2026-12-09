@@ -320,8 +320,10 @@ Alle Integrationen sind einzeln aktivierbar; die Tabelle zeigt die Tools, die Um
 - Haltestelle: aus der Frage, sonst die nächste zur GPS-Position, sonst die Heimathaltestelle (Abfahrten und Zugstatus: erst Heimathaltestelle, dann GPS). GPS nur mit dem Haken „GPS-Position verwenden“ (Berechtigung beim Anhaken), bei jeder Frage neu und nur, wenn das Ziel der Frage die Mindeststufe für sensible Daten erreicht.
 - An Dritte (den Fahrplandienst) gehen Suchtexte, Haltestellen, Uhrzeit, Zugnummer und höchstens eine auf zwei Nachkommastellen gerundete Position; die nächste Haltestelle wählt das Gerät. Die Tools sind nicht `sensitive` (Start und Ziel sind der Zweck der Frage), die Position selbst bleibt geschützt.
 - DB-Abfahrtstafel (optional): Mit eigenem Zugang des Nutzers zur DB Timetables API (Client-ID und API-Key im geschützten Speicher) ergänzt die App an DB-Bahnhöfen Gleiswechsel und Ausfälle und sucht Züge auch in der DB-Tafel; die Abfrage läuft parallel und darf höchstens 6 s dauern, danach geht es ohne DB-Daten weiter. Ohne Zugang nur Transitous; an die DB gehen dann keine Anfragen.
+- Uhrzeit: Eine Uhrzeit ohne Datum gilt heute, wenn sie höchstens eine Stunde zurückliegt (gerade abgefahrene oder verspätete Züge), sonst morgen (Wanduhrzeit des Folgetags in der Gerätezone); eine Angabe mit Datum gilt unverändert. Liegt die Zeit nicht auf heute, nennt die Antwort den Tag („morgen, 17:30“).
+- Zugstatus: Der Zug wird in Abfahrten und Ankünften des Bahnhofs gesucht; auch Züge, die dort enden, werden gefunden („endet in …“ mit Ankunft, Verspätung und Gleis).
 - Quellenpflicht: Die Einstellungsseite nennt Transitous und die Datenquellen mit Link auf transitous.org/sources sowie die OpenStreetMap-Mitwirkenden.
-- Grenzen: keine Suche nach einer Zugnummer ohne Bahnhof (der Zug wird in der Abfahrtstafel eines Bahnhofs gesucht); Gleiswechsel nur, wo die Daten sie enthalten (in Deutschland die DB-Abfahrtstafel, nur mit eigenem Zugang).
+- Grenzen: keine Suche nach einer Zugnummer ohne Bahnhof (der Zug wird in Abfahrten und Ankünften eines Bahnhofs gesucht); Gleiswechsel nur, wo die Daten sie enthalten (in Deutschland die DB-Abfahrtstafel, nur mit eigenem Zugang).
 
 ## MCP-Integration
 
