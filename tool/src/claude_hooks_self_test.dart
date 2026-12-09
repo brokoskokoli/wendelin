@@ -1,8 +1,10 @@
 // Selbsttests der Claude-Code-Hooks (tool/hooks/claude/, WP110) und der
-// Emulator-Sperre (tool/emulator_lock.sh). Alles in temporären Ordnern.
+// Emulator-Sperre (tool/emulator_lock.sh), dazu Autostart und CI-Gerätetests
+// (tool/emulator_boot.sh, tool/e2e_ci.sh). Alles in temporären Ordnern.
 import 'dart:convert';
 import 'dart:io';
 
+import 'e2e_ci_sh_self_test.dart';
 import 'emulator_boot_self_test.dart';
 import 'emulator_lock_self_test.dart';
 import 'sandbox.dart';
@@ -13,6 +15,7 @@ Future<void> claudeHooksChecks(SelfCheck t) async {
   _settings(t);
   await emulatorLockChecks(t);
   await emulatorBootChecks(t);
+  await e2eCiChecks(t);
 }
 
 const hooksDir = 'tool/hooks/claude';

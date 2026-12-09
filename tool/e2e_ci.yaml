@@ -1,0 +1,153 @@
+# Gerätetests in der CI: welche Dateien aus app/integration_test/*_e2e_test.dart
+# auf einem Linux-Runner mit frischem AOSP-Emulator (API 35, x86_64, ohne
+# Google Play, K7) laufen und welche nicht.
+#
+# Ausgeführt von tool/e2e_ci.sh (Reihenfolge = Reihenfolge unter `ci`), geprüft
+# vom Gate-Schritt check_e2e_ci (tool/check_e2e_ci.dart): Jede Testdatei steht
+# genau einmal hier, entweder unter `ci` oder unter `excluded`; neue Tests
+# müssen eingetragen werden.
+#
+# Kriterium für `ci`: deterministisch mit Fakes oder Fixtures, kein Netz außer
+# dem Rechner selbst (127.0.0.1, im Emulator 10.0.2.2), keine Geheimnisse,
+# Sprache nur über eingespielte WAV-Fixtures. Wackelige Tests werden repariert
+# oder ausgeschlossen, nicht wiederholt.
+#
+# Felder je Eintrag:
+#   test:   Dateiname unter app/integration_test/
+#   models: true, wenn der Test die Sprachmodelle braucht (Whisper base/small,
+#           Silero VAD aus dem Modellkatalog der App; tool/e2e_ci.sh lädt sie
+#           mit geprüftem SHA-256 und reicht sie als WENDELIN_MODELS weiter)
+#   reason: nur unter `excluded`, eine dieser Kategorien:
+#           Mikrofon | Live-Schlüssel | Netz | Fremd-App | echtes Gerät |
+#           Weckwort-Modell | Modell | Host-Vorbereitung | Zeitabhängig
+#   why:    kurze Begründung
+
+ci:
+  - test: transit_e2e_test.dart
+    why: Fake-MOTIS-Dienst im Testprozess (MockClient), kein Netz
+  - test: bring_tokens_e2e_test.dart
+    why: Fake-Bring!-Server im Testprozess (MockClient), Secret-Store im Speicher
+  - test: location_e2e_test.dart
+    why: Position per `adb emu geo fix`, Berechtigung per `pm grant` (e2e_android.sh)
+  - test: calendar_e2e_test.dart
+    why: lokaler Kalender und Berechtigungen aus e2e_android.sh, Skript-Provider
+  - test: lists_saf_e2e_test.dart
+    why: Speichern-Dialog der Dateiauswahl bedient e2e_android.sh per uiautomator
+  - test: tasks_saf_e2e_test.dart
+    why: wie lists_saf, festes Datum im Test
+  - test: onboarding_e2e_test.dart
+    why: Demo ohne Provider (Skript-Provider, In-Memory-Ports)
+  - test: routing_e2e_test.dart
+    why: zwei Skript-Provider, kein Netz
+  - test: retry_offer_e2e_test.dart
+    why: Ausfall und Ersatzprofil mit Skript-Providern, kein Netz
+  - test: session_lock_e2e_test.dart
+    why: echte SQLite-Datenbank der App, kein Netz
+  - test: communication_mode_normal_e2e_test.dart
+    why: Ton statt Stimmmodell, Audiomodus über den echten Kanal
+  - test: network_e2e_test.dart
+    why: ohne NETWORK_EXPECT nur Antwort des Netzstatus-Kanals
+  - test: torch_e2e_test.dart
+    why: passt sich dem Gerät an (Emulator ohne LED -> sauberer Fehlertext)
+  - test: media_e2e_test.dart
+    why: passt sich an (ohne Benachrichtigungszugriff Fehlertext und Medientasten)
+  - test: wp89_tasks_e2e_test.dart
+    why: Todoist/Google Tasks nur mit Fakes und Loopback-Server
+  - test: ha_e2e_test.dart
+    why: Fake-Home-Assistant auf dem Rechner (127.0.0.1), von e2e_android.sh gestartet
+  - test: ha_kind_e2e_test.dart
+    why: wie ha_e2e
+  - test: ha_locked_e2e_test.dart
+    why: wie ha_e2e
+  - test: mcp_e2e_test.dart
+    why: MCP-Test-Server auf dem Rechner (tool/e2e_mcp.sh)
+  - test: oauth_redirect_e2e_test.dart
+    why: Rückleitung per `am start` (tool/e2e_mcp.sh), kein Browser nötig
+  - test: app_presence_e2e_test.dart
+    why: Attrappen-APKs aus den Build-Tools (tool/e2e_app_presence.sh)
+  - test: attest_e2e_test.dart
+    why: Rust-Prüfmodul mit aufgezeichneten Probe-Daten und festem Prüfzeitpunkt
+  - test: tee_app_e2e_test.dart
+    why: aufgezeichnetes Gateway, Uhr und Nonce der Aufzeichnung, kein Netz
+  - test: tee_gpu_e2e_test.dart
+    why: aufgezeichnetes TEE-Gateway, kein Netz
+  - test: near_app_e2e_test.dart
+    why: aufgezeichneter Bericht und Kollateral, kein Netz
+  - test: tinfoil_app_e2e_test.dart
+    why: aufgezeichnete Router-, AMD- und Sigstore-Antworten, kein Netz
+  - test: station_e2e_test.dart
+    why: Stationsmodus mit PIN auf dem Emulator (Host-Aufträge aus e2e_android.sh)
+  - test: overlay_fresh_conversation_e2e_test.dart
+    models: true
+    why: WAV-Fixtures, Whisper base, Skript-Provider
+  - test: overlay_e2e_test.dart
+    models: true
+    why: WAV-Fixture, Whisper base, Skript-Provider, Test-Vault aus e2e_android.sh
+  - test: voice_note_e2e_test.dart
+    models: true
+    why: Push-to-talk mit WAV-Fixtures, Whisper base und small, Skript-Provider
+  - test: voice_conversation_e2e_test.dart
+    models: true
+    why: Gesprächsmodus mit drei WAV-Fixtures, Skript-Provider
+  - test: locked_flashlight_e2e_test.dart
+    models: true
+    why: PIN nur auf dem Emulator, WAV-Fixture, Taschenlampe als Datei-Port
+
+excluded:
+  - test: live_e2e_test.dart
+    reason: Live-Schlüssel
+    why: echtes Sprachmodell mit API-Schlüssel (kostet Geld)
+  - test: voice_live_e2e_test.dart
+    reason: Live-Schlüssel
+    why: echtes Sprachmodell mit API-Schlüssel (kostet Geld)
+  - test: voice_voices_e2e_test.dart
+    reason: Netz
+    why: lädt eine Stimme wirklich aus dem Release eines Drittanbieters
+  - test: contacts_e2e_test.dart
+    reason: Host-Vorbereitung
+    why: Kontakte und Berechtigungsdialog werden von Hand per adb bedient, SMS-Abgleich per Logmarke
+  - test: contacts_fields_e2e_test.dart
+    reason: Host-Vorbereitung
+    why: synthetischer Kontakt wird von Hand angelegt, kein Skript dafür
+  - test: contacts_navigate_e2e_test.dart
+    reason: Host-Vorbereitung
+    why: synthetische Kontakte werden von Hand angelegt, kein Skript dafür
+  - test: speaker_e2e_test.dart
+    reason: Modell
+    why: CAM++-Modell und synthetische Stimmen liegen nicht im Repo und nicht im Katalog
+  - test: speaker_persons_e2e_test.dart
+    reason: Modell
+    why: wie speaker_e2e
+  - test: voice_quality_e2e_test.dart
+    reason: Modell
+    why: Parakeet und mehrere Stimmmodelle, vorab von Hand kopiert
+  - test: wp140_voice_e2e_test.dart
+    reason: Modell
+    why: braucht eigene WAVs aus dem lokalen Modellordner (wake-e2e), nicht im Repo
+  - test: overlay_tee_speak_e2e_test.dart
+    reason: Zeitabhängig
+    why: Reihenfolge Sprachausgabe vor Quittung (Verzögerungen in Sekunden), Prüfung per logcat durch den Aufrufer
+  - test: overlay_tee_parallel_e2e_test.dart
+    reason: Zeitabhängig
+    why: parallele Runde mit festen Verzögerungen, Zeitpunkte per logcat durch den Aufrufer
+  - test: voice_robustness_e2e_test.dart
+    reason: Zeitabhängig
+    why: Messlauf mit Wiederholungen und Speicherwerten, kein Ja/Nein-Ergebnis für die CI
+  - test: voice_barge_in_e2e_test.dart
+    reason: Weckwort-Modell
+    why: Einlernen der Stimme mit openWakeWord-Merkmalen und Barge-in-Zuhörer
+  - test: wake_enroll_e2e_test.dart
+    reason: Weckwort-Modell
+    why: openWakeWord-Merkmale und Einlern-WAVs aus dem lokalen Modellordner
+  - test: wake_service_e2e_test.dart
+    reason: Weckwort-Modell
+    why: Weckwort-Dienst mit trainiertem Modell und eingespeisten WAVs, zehn Durchläufe
+  - test: wake_continuous_e2e_test.dart
+    reason: Weckwort-Modell
+    why: wie wake_service
+  - test: wake_chat_e2e_test.dart
+    reason: Weckwort-Modell
+    why: setzt eingelernte Stimme und Weckwort-Dienst voraus
+  - test: wp149_wake_gapless_e2e_test.dart
+    reason: Mikrofon
+    why: misst die Übergabe mit echtem Mikrofon (zwei AudioRecord gleichzeitig)

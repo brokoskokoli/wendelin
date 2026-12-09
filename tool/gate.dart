@@ -336,6 +336,10 @@ Future<void> _globalSteps(Gate gate, {required bool tooling}) async {
     'run',
     'tool/check_channels.dart',
   ], cacheSpec: all);
+  await gate.step('check_e2e_ci', 'dart', [
+    'run',
+    'tool/check_e2e_ci.dart',
+  ], cacheSpec: all);
   if (!tooling) return;
   // Selbsttests der Werkzeuge (gate, check_sizes, check_docs) und der
   // Geräte-Skripte (nur bash, kein Android-SDK nötig).

@@ -21,7 +21,8 @@
 #      (SAF-Test), da sich der System-Picker nicht aus Flutter bedienen lässt,
 #   4. führt die Tests aus und prüft danach, dass kein Testtermin übrig ist.
 #
-# Umgebungsvariablen: ANDROID_SDK_ROOT (Standard ~/Library/Android/sdk),
+# Umgebungsvariablen: ANDROID_SDK_ROOT, sonst ANDROID_HOME (Standard
+# ~/Library/Android/sdk),
 # DEVICE bzw. ANDROID_SERIAL (ohne beides muss genau ein Gerät verbunden
 # sein, sonst Abbruch). Läuft nur auf Emulatoren (Seriennummer emulator-*,
 # ro.kernel.qemu=1); ein echtes Gerät nur mit E2E_ALLOW_DEVICE=1.
@@ -186,6 +187,14 @@ copy_in() { # <quelle auf dem Rechner> <ziel relativ zu files/>
 # nicht mit dem Katalog, kommt sie aus der Release-URL (SHA-256 geprüft).
 CLS_FILE=""
 CLS_DIR=""
+# SHA-256 einer Datei: sha256sum (Linux) oder shasum (macOS).
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d' ' -f1
+  else
+    shasum -a 256 "$1" | cut -d' ' -f1
+  fi
+}
 fetch_classifier() {
   [ -n "$MODELS" ] || return 0
   [ -d "$MODELS/wake-features" ] && [ -d "$MODELS/wake-e2e" ] || return 0
@@ -202,7 +211,7 @@ fetch_classifier() {
   fi
   CLS_DIR="$MODELS/wake-classifier-wendelin"
   if [ -f "$CLS_DIR/$CLS_FILE" ] \
-    && [ "$(shasum -a 256 "$CLS_DIR/$CLS_FILE" | cut -d' ' -f1)" != "$sha" ]; then
+    && [ "$(sha256_of "$CLS_DIR/$CLS_FILE")" != "$sha" ]; then
     echo "Wake-Modell lokal mit falschem SHA-256, lade neu …"
     rm -f "$CLS_DIR/$CLS_FILE"
   fi
@@ -210,7 +219,7 @@ fetch_classifier() {
     echo "Lade das Wake-Modell ($CLS_FILE) aus dem Release …"
     mkdir -p "$CLS_DIR"
     if ! curl -fsSL --retry 2 -o "$CLS_DIR/$CLS_FILE.part" "$url" \
-      || [ "$(shasum -a 256 "$CLS_DIR/$CLS_FILE.part" | cut -d' ' -f1)" != "$sha" ]; then
+      || [ "$(sha256_of "$CLS_DIR/$CLS_FILE.part")" != "$sha" ]; then
       rm -f "$CLS_DIR/$CLS_FILE.part"
       echo "FEHLER: Wake-Modell nicht ladbar oder SHA-256 falsch ($url). Ohne dieses Modell lässt sich das Aktivierungswort nicht einschalten; Datei von Hand nach $CLS_DIR legen." >&2
       exit 1
