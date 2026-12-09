@@ -41,7 +41,7 @@ STUB
   exit $status
 fi
 
-SDK="${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}"
+SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
 ADB="${ADB:-$SDK/platform-tools/adb}"
 
 pick_device() {

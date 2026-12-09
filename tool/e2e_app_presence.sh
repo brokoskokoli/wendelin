@@ -26,10 +26,18 @@ if ! is_emulator; then
   exit 1
 fi
 
-SDK="${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}"
+SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
 BT="$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)"
 PLATFORM="$(ls -d "$SDK"/platforms/android-* | sort -V | tail -1)"
 KEYSTORE="${E2E_KEYSTORE:-$HOME/.android/debug.keystore}"
+# Frischer Rechner (CI): ohne Debug-Keystore einen anlegen wie das
+# Android-Gradle-Plugin (Alias androiddebugkey, Passwort android).
+if [ ! -f "$KEYSTORE" ]; then
+  mkdir -p "$(dirname "$KEYSTORE")"
+  keytool -genkeypair -keystore "$KEYSTORE" -storepass android -keypass android \
+    -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" \
+    -keyalg RSA -keysize 2048 -validity 10000 >/dev/null 2>&1
+fi
 WORK="$(mktemp -d)"
 DECLARED=md.obsidian
 HIDDEN=app.wendelin.e2e.hidden

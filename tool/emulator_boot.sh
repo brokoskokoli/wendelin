@@ -17,7 +17,7 @@
 # Überschreibbar (Selbsttest): ADB, EMULATOR, EMU_AVD, EMU_BOOT_TIMEOUT, EMU_KILL_TIMEOUT,
 # EMU_POLL (Sekunden zwischen Abfragen), WENDELIN_LOCK_DIR.
 
-_emu_sdk() { echo "${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}"; }
+_emu_sdk() { echo "${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"; }
 _emu_adb() { "${ADB:-$(_emu_sdk)/platform-tools/adb}" "$@"; }
 _emu_poll() { sleep "${EMU_POLL:-2}"; }
 
