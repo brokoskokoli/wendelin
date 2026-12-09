@@ -66,7 +66,7 @@ const topicWordsEn = <String, List<String>>{
     'current place', 'gps', 'coordinates', 'nearby',
   ],
   'maps': [
-    'route', 'navigate', 'navigation', 'map', 'directions', //
+    'route', 'navigate', 'navigation', 'map=', 'maps=', 'directions', //
     'how do i get', 'drive to', 'distance', 'google maps', 'how far',
     'travel time',
     'waze',
@@ -114,12 +114,13 @@ const topicWordsEn = <String, List<String>>{
     'project',
   ],
   'transit': [
-    'the train', 'my train', 'train to', 'next train', 'train station', //
-    'railway', 'departure', 'timetable', 'public transport', 'transit',
-    'subway', 'tram', 'the bus', 'bus to', 'next bus', 'bus stop',
+    'the train=', 'my train=', 'train= to', 'next train=', 'next trains=', //
+    'train= station', 'railway', 'departure', 'timetable',
+    'public transport', 'transit=', 'subway', 'tram=', 'trams=', 'the bus=',
+    'bus= to', 'next bus=', 'bus= stop',
   ],
   'waze': [
-    'route', 'navigate', 'navigation', 'map', 'directions', //
+    'route', 'navigate', 'navigation', 'map=', 'maps=', 'directions', //
     'how do i get', 'drive to', 'distance', 'google maps', 'how far',
     'travel time',
     'waze',
