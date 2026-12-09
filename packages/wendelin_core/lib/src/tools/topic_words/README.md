@@ -11,6 +11,15 @@ Geräts (`topicWordsFor`): im `KeywordToolCategoryMatcher`, in der Suche
   Wörter („weck mich“) müssen direkt hintereinander stehen. Groß/Klein und
   Akzente sind egal (`foldForMatch`: ä→a, é→e, ß→ss; Apostroph = Leerzeichen,
   also „qu est ce que“ für „qu’est-ce que“).
+- **Ganzes Wort:** Ein angehängtes `=` verlangt, dass das Wort der Anfrage genau
+  gleich ist (nach `foldForMatch`), statt nur damit zu beginnen: `'tram='` trifft
+  „tram“, aber nicht „trampoline“; `'der zug='` trifft „der Zug“, aber nicht
+  „der Zugang“. Die Markierung gilt je Wort einer Phrase (`'zug= nach'`: „Zug“
+  ganz, „nach“ als Anfang) und steht nur am Wortende. Nutzen bei kurzen Stämmen
+  mit naheliegenden Fehltreffern (`bahn` → „bahnbrechend“, `gare` → „garer“,
+  `map` → „maple“). Gebrauchte Plural- und Beugungsformen stehen dann als eigene
+  Variante in der Liste (`'trams='`, `'nachste zuge='`); erwünschte
+  Zusammensetzungen ebenfalls (`'bahnhof'`, `'bahnsteig'`).
 - Keine zu allgemeinen Wörter: Ein Treffer schaltet Tools frei (höchstens drei
   Integrationen je Anfrage).
 - Jede Sprache führt **alle** Integrationen (Test `topic_words_test.dart`).

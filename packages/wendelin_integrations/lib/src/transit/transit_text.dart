@@ -2,7 +2,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../common/base_tool.dart' show truncateText;
 import '../common/data_envelope.dart';
-import '../common/time.dart' show germanClock;
+import '../common/time.dart' show LocalDate, germanClock, germanDay;
 import 'rail_board_service.dart';
 import 'transit_models.dart';
 
@@ -66,6 +66,18 @@ String timeWithDelay(DateTime scheduled, DateTime? actual, tz.Location zone) {
   return d.isEmpty ? c : '$c $d';
 }
 
+/// The asked [time] for the answer if it is not on the day of [now] in
+/// [zone]: `morgen, 17:30`, else e.g. `Do 24.12., 17:30`; `null` without
+/// [time] or for today.
+String? askedDayText(DateTime? time, DateTime now, tz.Location zone) {
+  if (time == null) return null;
+  final day = LocalDate.of(time, zone);
+  final today = LocalDate.of(now, zone);
+  if (day == today) return null;
+  final name = day == today.addDays(1) ? 'morgen' : germanDay(day);
+  return '$name, ${germanClock(time, zone)}';
+}
+
 String _join(Iterable<String> parts) =>
     parts.where((p) => p.isNotEmpty).join(', ');
 
@@ -116,21 +128,26 @@ String connectionLine(int index, TransitItinerary it, tz.Location zone) {
   return '$index. ${_join(['ab ${timeWithDelay(first.scheduledDeparture, first.departure, zone)}', trackText(first.track), 'an ${timeWithDelay(last.scheduledArrival, last.arrival, zone)}', durationText(it.duration), transfers, rides.map((l) => transitEscape(l.line)).join(' → '), if (cancelled) 'fällt aus'])}';
 }
 
-/// The connections answer.
+/// The connections answer; [day] ([askedDayText]) names the asked time if
+/// it is not today, as departure or with [arriveBy] as latest arrival.
 String describeConnections({
   required String from,
   required String to,
   required List<TransitItinerary> itineraries,
   required tz.Location zone,
   List<String> notes = const [],
+  String? day,
+  bool arriveBy = false,
 }) {
+  final when = day == null ? '' : ' (${arriveBy ? 'an bis' : 'ab'} $day)';
   final lines = [
     ...notes,
     if (itineraries.isEmpty)
       'Keine Verbindungen von ${transitEscape(from)} nach '
-          '${transitEscape(to)} gefunden.'
+          '${transitEscape(to)}$when gefunden.'
     else ...[
-      'Verbindungen von ${transitEscape(from)} nach ${transitEscape(to)}:',
+      'Verbindungen von ${transitEscape(from)} nach ${transitEscape(to)}'
+          '$when:',
       for (var i = 0; i < itineraries.length; i++)
         connectionLine(i + 1, itineraries[i], zone),
       if (itineraries.length > 1) transitTableHint,
@@ -148,21 +165,24 @@ String departureLine(TransitDeparture d, tz.Location zone) => _join([
   if (d.cancelled) 'fällt aus',
 ]);
 
-/// The departures answer.
+/// The departures answer; [day] ([askedDayText]) names the asked time if
+/// it is not today.
 String describeDepartures({
   required String stop,
   required List<TransitDeparture> departures,
   required tz.Location zone,
   String? line,
   List<String> notes = const [],
+  String? day,
 }) {
   final filter = line == null ? '' : ' der Linie ${transitEscape(line)}';
+  final when = day == null ? '' : ' (ab $day)';
   final lines = [
     ...notes,
     if (departures.isEmpty)
-      'Keine Abfahrten$filter an ${transitEscape(stop)} gefunden.'
+      'Keine Abfahrten$filter an ${transitEscape(stop)}$when gefunden.'
     else ...[
-      'Abfahrten$filter an ${transitEscape(stop)}:',
+      'Abfahrten$filter an ${transitEscape(stop)}$when:',
       for (final d in departures) departureLine(d, zone),
       if (departures.length > 1) transitTableHint,
     ],
@@ -275,7 +295,8 @@ String _destinationLine(
   return 'Ziel: ${_join(['${transitEscape(stops[i].name)} ${_stopTime(stops[i], zone)}', if (stops[i].cancelled) 'fällt aus', _remaining(stops[i], now)])}';
 }
 
-/// The train status answer: departure at the reference stop, current delay,
+/// The train status answer: departure at the reference stop (with
+/// [endsHere] the arrival there, the train ends at [stop]), current delay,
 /// last and next stop, arrival and remaining time at the final stop and at
 /// [destination] (if given), skipped stops.
 String describeTrainStatus({
@@ -284,18 +305,28 @@ String describeTrainStatus({
   required TransitTrip trip,
   required DateTime now,
   required tz.Location zone,
+  bool endsHere = false,
   String? destination,
   List<String> notes = const [],
 }) {
   final stops = trip.stops;
   final line = trip.line.trim().isEmpty ? departure.line : trip.line;
-  final head = departure.headsign.trim().isEmpty
-      ? ''
-      : ' nach ${transitEscape(departure.headsign)}';
   final lines = <String>[
     ...notes,
-    '${transitEscape(line)}$head: ${_join(['an ${transitEscape(stop.name)} ab '
-        '${timeWithDelay(departure.scheduledTime, departure.time, zone)}', trackText(departure.track, departure.scheduledTrack), if (departure.cancelled) 'fällt dort aus'])}',
+    if (endsHere)
+      _endsHereLine(
+        line,
+        stop,
+        departure.scheduledTime,
+        departure.time,
+        departure.track,
+        departure.scheduledTrack,
+        cancelled: departure.cancelled,
+        zone: zone,
+      )
+    else
+      '${transitEscape(line)}${_head(departure.headsign)}: ${_join(['an ${transitEscape(stop.name)} ab '
+          '${timeWithDelay(departure.scheduledTime, departure.time, zone)}', trackText(departure.track, departure.scheduledTrack), if (departure.cancelled) 'fällt dort aus'])}',
   ];
   final (:last, :next) = _position(stops, now);
   lines.add(_delayLine(stops, last, next));
@@ -337,9 +368,32 @@ String describeTrainStatus({
   }, lines);
 }
 
+String _head(String? direction) => direction == null || direction.trim().isEmpty
+    ? ''
+    : ' nach ${transitEscape(direction)}';
+
+/// `ICE 598: endet in Hamburg Hbf, Ankunft 13:04 +8 min (erwartet 13:12),
+/// Gl. 14 statt 13`.
+String _endsHereLine(
+  String train,
+  TransitStop stop,
+  DateTime scheduled,
+  DateTime? actual,
+  String? track,
+  String? scheduledTrack, {
+  required bool cancelled,
+  required tz.Location zone,
+}) {
+  final expected = delayText(scheduled, actual).isEmpty
+      ? ''
+      : ' (erwartet ${germanClock(actual!, zone)})';
+  return '${transitEscape(train)}: ${_join(['endet in ${transitEscape(stop.name)}', 'Ankunft ${timeWithDelay(scheduled, actual, zone)}$expected', trackText(track, scheduledTrack), if (cancelled) 'fällt dort aus'])}';
+}
+
 /// The train status answer from the rail board alone (the timetable
-/// service does not know the trip): departure at [stop] with delay, track
-/// (change) and cancellation; no course of the trip.
+/// service does not know the trip): departure at [stop] (or the arrival of
+/// a train ending there) with delay, track (change) and cancellation; no
+/// course of the trip.
 String describeRailStatus({
   required TransitStop stop,
   required RailBoardEntry entry,
@@ -347,12 +401,22 @@ String describeRailStatus({
   List<String> notes = const [],
 }) {
   final train = '${entry.category} ${entry.number}';
-  final direction = entry.direction;
-  final head = direction == null ? '' : ' nach ${transitEscape(direction)}';
   final lines = <String>[
     ...notes,
-    '${transitEscape(train)}$head: ${_join(['an ${transitEscape(stop.name)} ab '
-        '${timeWithDelay(entry.scheduled, entry.changed, zone)}', trackText(entry.track, entry.scheduledTrack), if (entry.cancelled) 'fällt dort aus'])}',
+    if (entry.arrival)
+      _endsHereLine(
+        train,
+        stop,
+        entry.scheduled,
+        entry.changed,
+        entry.track,
+        entry.scheduledTrack,
+        cancelled: entry.cancelled,
+        zone: zone,
+      )
+    else
+      '${transitEscape(train)}${_head(entry.direction)}: ${_join(['an ${transitEscape(stop.name)} ab '
+          '${timeWithDelay(entry.scheduled, entry.changed, zone)}', trackText(entry.track, entry.scheduledTrack), if (entry.cancelled) 'fällt dort aus'])}',
     'Fahrtverlauf und Restfahrzeit nicht verfügbar.',
   ];
   return transitEnvelope('train_status', {

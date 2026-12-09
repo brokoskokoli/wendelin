@@ -7,7 +7,7 @@ const topicWordsDe = <String, List<String>>{
     'aufwachen', 'timer', 'stoppuhr', 'kurzzeitwecker', 'countdown',
   ],
   'bring': [
-    'bring', 'einkauf', 'einkaufsliste', 'einkaufszettel', 'besorg', //
+    'bring=', 'einkauf', 'einkaufsliste', 'einkaufszettel', 'besorg', //
     'supermarkt', 'lebensmittel', 'auf die liste',
   ],
   'calendar': [
@@ -86,10 +86,11 @@ const topicWordsDe = <String, List<String>>{
     'erledigen', 'erinner', 'projekt',
   ],
   'transit': [
-    'bahn', 'abfahrt', 'fahrplan', 'zugverbindung', 'umsteig', 'gleis', //
-    'verspatung', 'haltestelle', 'nahverkehr', 'opnv', 'regionalbahn',
-    'strassenbahn', 'der zug', 'mein zug', 'zug nach', 'nachste zug',
-    'der bus', 'bus nach', 'buslinie', 'ice nach',
+    'bahn=', 'bahnhof', 'bahnsteig', 'bahnverbindung', 'abfahrt', //
+    'fahrplan', 'zugverbindung', 'umsteig', 'gleis', 'verspatung',
+    'haltestelle', 'nahverkehr', 'opnv', 'regionalbahn', 'strassenbahn',
+    'der zug=', 'mein zug=', 'zug= nach', 'zuges= nach', 'nachste zug=',
+    'nachste zuge=', 'der bus=', 'bus= nach', 'buslinie', 'ice= nach',
   ],
   'waze': [
     'route', 'navigier', 'navigation', 'karte', 'wegbeschreibung', //

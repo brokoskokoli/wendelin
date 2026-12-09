@@ -15,7 +15,7 @@ const topicWordsFr = <String, List<String>>{
     'anniversaire', 'dentiste', 'planning', 'qu est ce qui est prevu',
   ],
   'clipboard': [
-    'presse papiers', 'copie', 'colle', 'coller', 'copier', //
+    'presse papiers', 'copie', 'colle=', 'coller', 'copier', //
     'qu est ce que j ai copie',
   ],
   'contacts': [
@@ -78,9 +78,10 @@ const topicWordsFr = <String, List<String>>{
     'rappelle', 'projet',
   ],
   'transit': [
-    'le train', 'mon train', 'train pour', 'prochain train', 'gare', //
-    'horaire', 'correspondance', 'quai', 'transports en commun', 'metro',
-    'tramway', 'le bus', 'prochain bus', 'arret de bus', 'tgv',
+    'le train=', 'mon train=', 'train= pour', 'prochain train=', 'gare=', //
+    'gares=', 'horaire', 'correspondance', 'quai', 'transports en commun',
+    'metro=', 'metros=', 'tramway', 'le bus=', 'prochain bus=',
+    'arret de bus=', 'tgv',
     'prochain depart',
   ],
   'waze': [

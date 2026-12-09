@@ -70,6 +70,27 @@ void main() {
       expect(custom.matches(RoutingText('Notiz'), 'obsidian'), isFalse);
       expect(custom.matches(RoutingText('Einkauf'), 'bring.read'), isFalse);
     });
+
+    test('whole-word marker: the word only, not its beginning', () {
+      final custom = KeywordToolCategoryMatcher(
+        topics: {
+          'transit': ['tram=', 'der zug='],
+        },
+      );
+      expect(custom.matches(RoutingText('The next tram'), 'transit'), isTrue);
+      expect(custom.matches(RoutingText('A trampoline'), 'transit'), isFalse);
+      expect(custom.matches(RoutingText('Der Zug!'), 'transit'), isTrue);
+      expect(
+        custom.matches(RoutingText('Der Zugang zum Keller'), 'transit'),
+        isFalse,
+      );
+      final m = KeywordToolCategoryMatcher();
+      expect(
+        m.matches(RoutingText('Wo ist der Zugang zum Keller?'), 'transit'),
+        isFalse,
+      );
+      expect(m.matches(RoutingText('Wann kommt der Zug?'), 'transit'), isTrue);
+    });
   });
 }
 
