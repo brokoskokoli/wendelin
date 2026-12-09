@@ -1,0 +1,131 @@
+name: e2e
+# Gerätetests aus tool/e2e_ci.yaml (Abschnitt `ci`) auf einem frischen AOSP-Emulator
+# (API 35, x86_64, ohne Google Play, K7), ausgeführt von tool/e2e_ci.sh.
+# Auslöser: nachts auf main und von Hand (Actions → e2e → Run workflow, optional
+# Eingabe `tests` als Teilmenge der Liste). Kein Pull-Request-Auslöser, kein
+# Pflicht-Check, keine Secrets. Logs, junit.xml und bei Rot Bildschirmfoto und
+# logcat liegen im Artefakt `e2e-artifacts` (14 Tage).
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: 'Teilmenge der Liste (Dateinamen mit Leerzeichen getrennt, leer = alle)'
+        required: false
+        default: ''
+        type: string
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+env:
+  FLUTTER_VERSION: 3.47.7
+  NDK_VERSION: 28.2.13676358
+  API_LEVEL: 35
+  CI: 'true'
+jobs:
+  e2e:
+    # Nur im Repo selbst (nicht in Forks); geplante Läufe nehmen immer main.
+    if: github.repository == 'brokoskokoli/wendelin'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # Eingabe nur als Umgebungsvariable, nie in ein Skript eingesetzt; erlaubt
+      # sind nur Dateinamen der Form <name>_e2e_test.dart (e2e_ci.sh prüft die Liste).
+      - name: Eingabe prüfen
+        env:
+          TESTS: ${{ inputs.tests }}
+        run: |
+          for t in $TESTS; do
+            [[ "$t" =~ ^[a-z0-9_]+_e2e_test\.dart$ ]] || { echo "Ungültiger Testname: $t" >&2; exit 1; }
+          done
+          echo "E2E_TESTS=$TESTS" >>"$GITHUB_ENV"
+          echo "E2E_ARTIFACTS=$RUNNER_TEMP/e2e-artifacts" >>"$GITHUB_ENV"
+          echo "E2E_MODELS_DIR=$HOME/.cache/wendelin-e2e-models" >>"$GITHUB_ENV"
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      # Rust-Prüfmodul (native/attest): Gradle baut die .so für x86_64 über cargo-ndk.
+      - uses: dtolnay/rust-toolchain@ff7f6a3374ce205788da40198ec918bd5d67aea7 # 1.99.0
+        with:
+          targets: x86_64-linux-android
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          workspaces: native/attest
+      - name: cargo-ndk
+        run: cargo ndk --version 2>/dev/null | grep -q '4\.1\.2' || cargo install cargo-ndk --version 4.1.2 --locked --force
+      # NDK aus dem Cache bzw. mit Wiederholung installieren (tool/ci_install_ndk.sh).
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: /usr/local/lib/android/sdk/ndk/${{ env.NDK_VERSION }}
+          key: ndk-${{ runner.os }}-${{ env.NDK_VERSION }}
+      - run: tool/ci_install_ndk.sh "$NDK_VERSION"
+      # Sprachmodelle (Whisper, Silero VAD) aus dem Modellkatalog; e2e_ci.sh prüft SHA-256.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/wendelin-e2e-models
+          key: e2e-models-${{ hashFiles('packages/wendelin_voice/**/speech_model_catalog.dart') }}
+      - name: KVM-Rechte
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # AVD mit Snapshot zwischenspeichern; ohne Treffer einmal erzeugen.
+      - name: AVD-Cache
+        id: avd-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ env.API_LEVEL }}-x86_64-default-v1
+      - name: AVD anlegen
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: default
+          arch: x86_64
+          avd-name: Wendelin_AOSP_35
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6000M
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "AVD-Snapshot erzeugt."
+      # Jede Zeile von `script` läuft einzeln; daher ein Aufruf. Bei Rot zusätzlich
+      # Bildschirmfoto und logcat ins Artefakt, Exit-Code von e2e_ci.sh bleibt erhalten.
+      - name: Gerätetests (tool/e2e_ci.sh)
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: default
+          arch: x86_64
+          avd-name: Wendelin_AOSP_35
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6000M
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash -c 'mkdir -p "$E2E_ARTIFACTS"; st=0; tool/e2e_ci.sh $E2E_TESTS || st=$?; if [ "$st" != 0 ]; then adb exec-out screencap -p >"$E2E_ARTIFACTS/screen.png" || true; adb logcat -d >"$E2E_ARTIFACTS/logcat.txt" || true; fi; exit "$st"'
+      - name: Artefakte hochladen
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e-artifacts
+          path: ${{ env.E2E_ARTIFACTS }}
+          if-no-files-found: warn
+          retention-days: 14
