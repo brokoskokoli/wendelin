@@ -78,6 +78,9 @@ void main() {
     boards: {
       'hbf': [departure],
     },
+    arrivalBoards: {
+      'hbf': [departure],
+    },
     trips: {'ice': trip},
   );
 
@@ -101,6 +104,20 @@ void main() {
     expect(fake.calls('departures'), 2);
     fake.error = const PortException(PortErrorKind.unavailable, 'weg');
     await expectLater(fake.findStops('x'), throwsA(isA<PortException>()));
+  });
+
+  test('Ankünfte aus arrivalBoards, Aufruf mit arrivals', () async {
+    final fake = FakeTransitService(
+      boards: {
+        'a': [departure],
+      },
+    );
+    expect(await fake.departures('a', arrivals: true), isEmpty);
+    expect(fake.departureCalls.single.arrivals, isTrue);
+    fake.arrivalBoards['a'] = [departure];
+    expect(await fake.departures('a', arrivals: true), [departure]);
+    expect(await fake.departures('a'), [departure]);
+    expect(fake.departureCalls.last.arrivals, isFalse);
   });
 
   test('Modelle vergleichen nach Wert', () {

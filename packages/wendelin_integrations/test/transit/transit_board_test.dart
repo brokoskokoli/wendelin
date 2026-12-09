@@ -153,12 +153,15 @@ void main() {
         ...board,
       ];
       await status(make(), {'train': 'ICE 598', 'station': 'Hamburg'});
-      expect(service.departureCalls.map((c) => c.time), [
-        at(9, 0),
-        at(10, 30),
-        at(12, 0),
-        at(13, 30),
-      ]);
+      // Abfahrten und Ankünfte, je dieselben Teilabfragen.
+      for (final arrivals in [false, true]) {
+        expect(
+          service.departureCalls
+              .where((c) => c.arrivals == arrivals)
+              .map((c) => c.time),
+          [at(9, 0), at(10, 30), at(12, 0), at(13, 30)],
+        );
+      }
       for (final call in service.departureCalls) {
         expect(call.stopId, 'hh');
         expect(call.count, TransitTrainStatusTool.boardSize);
@@ -248,6 +251,82 @@ void main() {
       });
       expect(off.text, contains('Ziel Köln liegt nicht auf dem Laufweg.'));
     });
+
+    test('Zug endet am Bezugshalt: nur in den Ankünften gefunden', () async {
+      service.arrivalBoards['be'] = [
+        dep('S 5', 'Berlin Hbf', at(11, 40), tripId: 's5'),
+        dep(
+          'ICE 598',
+          'Berlin Hbf',
+          at(12, 12),
+          real: at(12, 18),
+          track: '14',
+          scheduledTrack: '13',
+          tripId: 't598',
+        ),
+      ];
+      final o = await status(make(), {
+        'train': 'ICE 598',
+        'station': 'Berlin Hbf',
+      });
+      expect(o.isError, isFalse, reason: o.text);
+      expect(
+        o.text,
+        contains(
+          'ICE 598: endet in Berlin Hbf, Ankunft 13:12 +6 min (erwartet '
+          '13:18), Gl. 14 statt 13\n',
+        ),
+      );
+      expect(o.text, isNot(contains(' ab 13:12')));
+      // Fahrtverlauf und Restfahrzeit wie bei einer Abfahrt.
+      expect(o.text, contains('Nächster Halt: Wittenberge'));
+      expect(o.text, contains('Endhalt: Berlin Hbf an 13:12 +6 min'));
+      expect(service.tripCalls, ['t598']);
+      expect(
+        service.departureCalls.where((c) => c.arrivals).map((c) => c.stopId),
+        everyElement('be'),
+      );
+    });
+
+    test('durchfahrender Zug erscheint nur einmal, als Abfahrt', () async {
+      // Die Ankunft liegt näher an jetzt als die Abfahrt; derselbe Zug
+      // (gleiche tripId) zählt trotzdem nur als Abfahrt.
+      service.boards['hh'] = [
+        dep('ICE 598', 'Berlin Hbf', at(11, 10), tripId: 't598'),
+      ];
+      service.arrivalBoards['hh'] = [
+        dep('ICE 598', 'Berlin Hbf', at(11, 0), tripId: 't598'),
+      ];
+      final o = await status(make(), {
+        'train': 'ICE 598',
+        'station': 'Hamburg Hbf',
+      });
+      expect(o.isError, isFalse, reason: o.text);
+      expect(
+        o.text,
+        contains('ICE 598 nach Berlin Hbf: an Hamburg Hbf ab 12:10'),
+      );
+      expect(o.text, isNot(contains('endet in')));
+      expect(service.tripCalls, ['t598']);
+    });
+
+    test(
+      'Ankunft knapp vor dem Fensterende, Abfahrt danach: kein Endhalt',
+      () async {
+        service.boards['hh'] = [
+          dep('ICE 598', 'Berlin Hbf', at(15, 2), tripId: 't598'),
+        ];
+        service.arrivalBoards['hh'] = [
+          dep('ICE 598', 'Berlin Hbf', at(14, 58), tripId: 't598'),
+        ];
+        final o = await status(make(), {
+          'train': 'ICE 598',
+          'station': 'Hamburg Hbf',
+        });
+        expect(o.isError, isTrue, reason: o.text);
+        expect(service.calls('trip'), 0);
+      },
+    );
 
     test('kein Treffer: Meldung mit Hinweis „Bahnhof nennen“', () async {
       final o = await status(make(), {

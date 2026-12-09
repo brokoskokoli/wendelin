@@ -10,8 +10,8 @@ import '../src/transit/transit_service.dart';
 ///
 /// [create] returns a service (recorded answers or fake) that knows stops
 /// matching [query] but none matching [unknownQuery], stops around
-/// [lat]/[lon], connections from [from] to [to], departures at [stopId]
-/// whose first trip it can show, and no trip [unknownTripId].
+/// [lat]/[lon], connections from [from] to [to], departures and arrivals
+/// at [stopId] whose first trip it can show, and no trip [unknownTripId].
 void transitServiceContract(
   String name,
   TransitService Function() create, {
@@ -35,6 +35,10 @@ void transitServiceContract(
       );
       await expectLater(
         create().departures(stopId, cancel: token),
+        throwsA(isA<CancelledException>()),
+      );
+      await expectLater(
+        create().departures(stopId, arrivals: true, cancel: token),
         throwsA(isA<CancelledException>()),
       );
     });
@@ -117,6 +121,19 @@ void _timetableTests(
     }
     final trip = await service.trip(board.first.tripId);
     expect(trip.line, isNotEmpty);
+    expect(trip.stops.length, greaterThanOrEqualTo(2));
+  });
+
+  test('departures(arrivals: true): Ankünfte, dann Fahrtverlauf', () async {
+    final service = create();
+    final board = await service.departures(stopId, arrivals: true);
+    expect(board, isNotEmpty);
+    for (final d in board) {
+      expect(d.tripId, isNotEmpty);
+      expect(d.scheduledTime.isUtc, isTrue);
+      if (!d.realtime) expect(d.time, isNull);
+    }
+    final trip = await service.trip(board.first.tripId);
     expect(trip.stops.length, greaterThanOrEqualTo(2));
   });
 

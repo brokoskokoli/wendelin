@@ -90,12 +90,22 @@ TransitLeg _leg(Map<String, Object?> l) {
   );
 }
 
-TransitDeparture motisDeparture(Map<String, Object?> s) {
+/// One entry of a `stoptimes` answer; with [arrival] its times are the
+/// arrival times, else the departure times.
+TransitDeparture motisDeparture(
+  Map<String, Object?> s, {
+  bool arrival = false,
+}) {
   final place = jsonMap(s['place']);
   final realtime = s['realTime'] == true;
-  final scheduled =
-      _optTime(place, 'scheduledDeparture') ?? _time(place, 'scheduledArrival');
-  final actual = _optTime(place, 'departure') ?? _optTime(place, 'arrival');
+  final scheduled = arrival
+      ? _optTime(place, 'scheduledArrival') ??
+            _time(place, 'scheduledDeparture')
+      : _optTime(place, 'scheduledDeparture') ??
+            _time(place, 'scheduledArrival');
+  final actual = arrival
+      ? _optTime(place, 'arrival') ?? _optTime(place, 'departure')
+      : _optTime(place, 'departure') ?? _optTime(place, 'arrival');
   return TransitDeparture(
     tripId: _str(s, 'tripId'),
     line: _line(s),

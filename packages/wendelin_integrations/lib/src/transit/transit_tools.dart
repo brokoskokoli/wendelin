@@ -17,8 +17,9 @@ const _noStop =
 const _timeProperty = {
   'type': 'string',
   'description':
-      'Time as "HH:mm" (today, local time) or ISO 8601, e.g. '
-      '"2026-12-24T17:30". Leave out for now.',
+      'Time as "HH:mm" (local time: today, or tomorrow if more than 60 '
+      'minutes ago) or ISO 8601 with date, e.g. "2026-12-24T17:30". Leave '
+      'out for now.',
 };
 
 /// `transit__connections` (read): connections from A (or here) to B.
@@ -38,7 +39,8 @@ final class TransitConnectionsTool extends IntegrationTool
       'Train and public transport connections in Germany with real-time '
       'delays: departure, arrival, duration, changes, lines, track. Example: '
       'from "Hamburg Hbf", to "Berlin" for "Wie komme ich von Hamburg nach '
-      'Berlin?". Without from the current location or the home stop is used.';
+      'Berlin?". Without from the current location or the home stop is used. '
+      'A bare time over 60 min ago means tomorrow.';
 
   @override
   Map<String, Object?> get inputSchema => const {
@@ -76,11 +78,8 @@ final class TransitConnectionsTool extends IntegrationTool
     final arriveBy = args.optBool('arrive_by') ?? false;
     final count = args.optInt('count', min: 1, max: 5) ?? 3;
     final zone = integration.zoneFor(ctx);
-    final time = integration.parseTime(
-      args.optString('time'),
-      zone,
-      integration.nowFor(ctx),
-    );
+    final now = integration.nowFor(ctx);
+    final time = integration.parseTime(args.optString('time'), zone, now);
     try {
       final ends = await Future.wait([
         integration.resolveStop(
@@ -111,6 +110,8 @@ final class TransitConnectionsTool extends IntegrationTool
           itineraries: plans.take(count).toList(),
           zone: zone,
           notes: [...ends[0].notes, ...ends[1].notes],
+          day: askedDayText(time, now, zone),
+          arriveBy: arriveBy,
         ),
         summary:
             'Verbindungen: ${ellipsize(start.name, 30)} → '
@@ -152,7 +153,8 @@ final class TransitDeparturesTool extends IntegrationTool
       'Next departures at a stop with real-time delays, cancellations and '
       'tracks. Example: station "Hamburg Hbf", line "S1" for "Wann fährt '
       'die nächste S1 ab Hamburg Hbf?". Without station the home stop or the '
-      'nearest stop is used.';
+      'nearest stop is used. A bare time more than 60 minutes ago means '
+      'tomorrow.';
 
   @override
   Map<String, Object?> get inputSchema => const {
@@ -194,11 +196,8 @@ final class TransitDeparturesTool extends IntegrationTool
     final count = args.optInt('count', min: 1, max: 15) ?? 8;
     final longDistance = args.optBool('long_distance_only') ?? false;
     final zone = integration.zoneFor(ctx);
-    final time = integration.parseTime(
-      args.optString('time'),
-      zone,
-      integration.nowFor(ctx),
-    );
+    final now = integration.nowFor(ctx);
+    final time = integration.parseTime(args.optString('time'), zone, now);
     try {
       final resolved = await integration.resolveStop(
         station,
@@ -208,7 +207,7 @@ final class TransitDeparturesTool extends IntegrationTool
         fallback: StopFallback.homeFirst,
       );
       final stop = resolved.stop;
-      final start = time ?? integration.nowFor(ctx);
+      final start = time ?? now;
       final rail = integration.railBoardAt(
         stop,
         start.subtract(TransitIntegration.railMatchTolerance),
@@ -244,6 +243,7 @@ final class TransitDeparturesTool extends IntegrationTool
           zone: zone,
           line: filter,
           notes: [...resolved.notes, ?extra.note],
+          day: askedDayText(time, now, zone),
         ),
         summary: 'Abfahrten: ${ellipsize(stop.name, 40)}',
       );
@@ -260,6 +260,10 @@ final class TransitDeparturesTool extends IntegrationTool
   @override
   String get fallbackDescription => 'Abfahrten abfragen';
 }
+
+/// A departure of the timetable service at a stop, or with [ends] the
+/// arrival of a trip ending there (times are then arrival times).
+typedef _StopEvent = ({TransitDeparture event, bool ends});
 
 /// `transit__train_status` (read): delay, position and remaining time of a
 /// train.
@@ -375,19 +379,21 @@ final class TransitTrainStatusTool extends IntegrationTool
           ctx: ctx,
         );
       }
-      final matches = window.where((d) => lineMatches(d.line, train)).toList();
+      final matches = window
+          .where((s) => lineMatches(s.event.line, train))
+          .toList();
       if (matches.isEmpty) {
         throw PortException(
           PortErrorKind.notFound,
-          'Zug ${transitEscape(ellipsize(train, 30))} fährt an dieser Haltestelle zwischen '
-          'vor 2 Stunden und in 4 Stunden nicht ab. Bahnhof nennen, an dem '
+          'Zug ${transitEscape(ellipsize(train, 30))} hält an dieser Haltestelle zwischen '
+          'vor 2 Stunden und in 4 Stunden nicht. Bahnhof nennen, an dem '
           'der Zug hält',
         );
       }
       matches.sort(
         (a, b) =>
-            off(a.time ?? a.scheduledTime)
-                .compareTo(off(b.time ?? b.scheduledTime)),
+            off(a.event.time ?? a.event.scheduledTime)
+                .compareTo(off(b.event.time ?? b.event.scheduledTime)),
       );
       return await _status(
         matches.first,
@@ -403,48 +409,62 @@ final class TransitTrainStatusTool extends IntegrationTool
     }
   }
 
-  /// Departures of the timetable service at [stop] between [from] and
-  /// [until], without duplicates; [rail] is ignored if the lookup fails.
-  Future<List<TransitDeparture>> _window(
+  /// Departures and arrivals of the timetable service at [stop] between
+  /// [from] and [until], fetched in parallel, without duplicates: a trip
+  /// that arrives and departs there counts once, as departure; a trip that
+  /// only arrives ends there. [rail] is ignored if the lookup fails.
+  Future<List<_StopEvent>> _window(
     TransitStop stop,
     DateTime from,
     DateTime until,
     Future<({List<RailBoardEntry> entries, String? note})> rail,
     ToolContext ctx,
   ) async {
+    final starts = sliceStarts(from);
     final List<List<TransitDeparture>> pages;
     try {
       pages = await Future.wait([
-        for (final start in sliceStarts(from))
-          integration.service.departures(
-            stop.id,
-            time: start,
-            count: boardSize,
-            cancel: ctx.cancel,
-          ),
+        for (final arrivals in const [false, true])
+          for (final start in starts)
+            integration.service.departures(
+              stop.id,
+              time: start,
+              count: boardSize,
+              arrivals: arrivals,
+              cancel: ctx.cancel,
+            ),
       ]);
     } on Object {
       // The rail board lookup must not end as an uncaught error.
       rail.ignore();
       rethrow;
     }
-    final seen = <(String, DateTime)>{};
-    return pages
-        .expand((page) => page)
-        .where((d) => seen.add((d.tripId, d.scheduledTime)))
-        .where(
-          (d) =>
-              !d.scheduledTime.isBefore(from) &&
-              !d.scheduledTime.isAfter(until),
-        )
-        .toList();
+    final departures = pages.take(starts.length).expand((p) => p).toList();
+    final arrivals = pages.skip(starts.length).expand((p) => p);
+    // All fetched departures, also those past the window, so that a train
+    // arriving shortly before [until] and leaving after it is not taken as
+    // ending here.
+    final departing = {for (final d in departures) d.tripId};
+    bool inWindow(TransitDeparture d) =>
+        !d.scheduledTime.isBefore(from) && !d.scheduledTime.isAfter(until);
+    final seen = <(bool, String, DateTime)>{};
+    return [
+      for (final d in departures)
+        if (inWindow(d) && seen.add((false, d.tripId, d.scheduledTime)))
+          (event: d, ends: false),
+      for (final a in arrivals)
+        if (!departing.contains(a.tripId) &&
+            inWindow(a) &&
+            seen.add((true, a.tripId, a.scheduledTime)))
+          (event: a, ends: true),
+    ];
   }
 
   /// Status of the train found in the rail board as [entry]; with the
   /// matching departure of the timetable service if there is one.
   Future<ToolOutcome> _railStatus(
     RailBoardEntry entry,
-    List<TransitDeparture> window, {
+    List<_StopEvent> window, {
     required String train,
     required TransitStop stop,
     required DateTime now,
@@ -461,7 +481,7 @@ final class TransitTrainStatusTool extends IntegrationTool
       );
     }
     return _status(
-      withRailBoard(departure, entry),
+      (event: withRailBoard(departure.event, entry), ends: departure.ends),
       stop: stop,
       now: now,
       zone: zone,
@@ -471,36 +491,41 @@ final class TransitTrainStatusTool extends IntegrationTool
     );
   }
 
-  /// The departure of the timetable service for the rail board [entry]:
+  /// The departure (or, for an arrival [entry] of a train ending there,
+  /// the arrival) of the timetable service for the rail board [entry]:
   /// planned within [TransitIntegration.railMatchTolerance] and the same
-  /// train by line name; else the only departure at that time whose line
-  /// starts with the category (e.g. a bare `ICE`).
-  static TransitDeparture? _departureFor(
+  /// train by line name; else the only one at that time whose line starts
+  /// with the category (e.g. a bare `ICE`).
+  static _StopEvent? _departureFor(
     RailBoardEntry entry,
-    List<TransitDeparture> window,
+    List<_StopEvent> window,
     String train,
   ) {
     final near = window
         .where(
-          (d) =>
-              d.scheduledTime.difference(entry.scheduled).abs() <=
-              TransitIntegration.railMatchTolerance,
+          (s) =>
+              s.ends == entry.arrival &&
+              s.event.scheduledTime.difference(entry.scheduled).abs() <=
+                  TransitIntegration.railMatchTolerance,
         )
         .toList();
-    for (final d in near) {
-      if (railLineMatches(d.line, entry) || lineMatches(d.line, train)) {
-        return d;
+    for (final s in near) {
+      final line = s.event.line;
+      if (railLineMatches(line, entry) || lineMatches(line, train)) {
+        return s;
       }
     }
     final category = entry.category.toLowerCase();
     final same = near
-        .where((d) => d.line.toLowerCase().trimLeft().startsWith(category))
+        .where(
+          (s) => s.event.line.toLowerCase().trimLeft().startsWith(category),
+        )
         .toList();
     return same.length == 1 ? same.single : null;
   }
 
   Future<ToolOutcome> _status(
-    TransitDeparture departure, {
+    _StopEvent found, {
     required TransitStop stop,
     required DateTime now,
     required tz.Location zone,
@@ -508,6 +533,7 @@ final class TransitTrainStatusTool extends IntegrationTool
     required List<String> notes,
     required ToolContext ctx,
   }) async {
+    final departure = found.event;
     final trip = await integration.service.trip(
       departure.tripId,
       cancel: ctx.cancel,
@@ -516,6 +542,7 @@ final class TransitTrainStatusTool extends IntegrationTool
       describeTrainStatus(
         stop: stop,
         departure: departure,
+        endsHere: found.ends,
         trip: trip,
         now: now,
         zone: zone,

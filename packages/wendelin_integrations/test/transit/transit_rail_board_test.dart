@@ -20,6 +20,7 @@ RailBoardEntry rail(
   String? track,
   String? changedTrack,
   bool cancelled = false,
+  bool arrival = false,
 }) => RailBoardEntry(
   category: category,
   number: number,
@@ -30,6 +31,7 @@ RailBoardEntry rail(
   changedTrack: changedTrack,
   cancelled: cancelled,
   direction: null,
+  arrival: arrival,
 );
 
 /// Board of the timetable service without track changes or cancellations;
@@ -250,6 +252,73 @@ void main() {
       expect(service.calls('trip'), 0);
     });
 
+    test('Endhalt: Gleiswechsel der Ankunft aus der DB-Tafel', () async {
+      // ICE 598 endet in Hamburg: Transitous nur mit Ankunft, die DB-Tafel
+      // mit `ar` ohne `dp` und Gleis 14 statt 13.
+      service.boards['hh'] = [];
+      service.arrivalBoards['hh'] = [
+        dep(
+          'ICE',
+          'Hamburg Hbf',
+          at(11, 4),
+          real: at(11, 12),
+          track: '13',
+          tripId: 't598',
+        ),
+      ];
+      db.boards[eva] = [
+        rail(
+          'ICE',
+          '598',
+          at(11, 4),
+          changed: at(11, 12),
+          track: '13',
+          changedTrack: '14',
+          arrival: true,
+        ),
+      ];
+      final o = await run(make(rail: db), 'transit__train_status', {
+        'train': 'ICE 598',
+        'station': 'Hamburg Hbf',
+      });
+      expect(o.isError, isFalse, reason: o.text);
+      expect(
+        o.text,
+        contains(
+          'ICE 598: endet in Hamburg Hbf, Ankunft 12:04 +8 min (erwartet '
+          '12:12), Gl. 14 statt 13\n',
+        ),
+      );
+      expect(service.tripCalls, ['t598']);
+    });
+
+    test('Endhalt nur in der DB-Tafel: Ankunft ohne Verlauf', () async {
+      db.boards[eva] = [
+        rail(
+          'IC',
+          '2020',
+          at(11, 40),
+          changed: at(11, 43),
+          track: '5',
+          changedTrack: '6',
+          arrival: true,
+        ),
+      ];
+      final o = await run(make(rail: db), 'transit__train_status', {
+        'train': 'IC 2020',
+        'station': 'Hamburg Hbf',
+      });
+      expect(o.isError, isFalse, reason: o.text);
+      expect(
+        o.text,
+        contains(
+          'IC 2020: endet in Hamburg Hbf, Ankunft 12:40 +3 min (erwartet '
+          '12:43), Gl. 6 statt 5\n',
+        ),
+      );
+      expect(o.text, contains('Fahrtverlauf und Restfahrzeit nicht verfügbar'));
+    });
+
     test('anderer Fehler der DB: Transitous-Ergebnis ohne Hinweis', () async {
       service.boards['hh'] = board;
       db.failNext('board', StateError('Secret Store nicht lesbar'));
@@ -290,6 +359,13 @@ void main() {
     expect(railTrainMatches(re, 'RE 4711'), isTrue);
     expect(railTrainMatches(re, '4711'), isTrue);
     expect(railTrainMatches(re, 'RE 47'), isFalse);
+    // Die Ankunft eines Zugs, der dort endet, ist keine Abfahrt.
+    expect(
+      railEntryFor(d, [
+        rail('RE', '4711', at(11, 0), line: '5', arrival: true),
+      ]),
+      isNull,
+    );
   });
 }
 

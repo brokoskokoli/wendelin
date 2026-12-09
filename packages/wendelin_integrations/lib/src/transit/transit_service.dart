@@ -45,12 +45,16 @@ abstract interface class TransitService {
   });
 
   /// The next [count] departures at [stopId] from [time] (`null` = now),
-  /// optionally only of [modes]. An unknown stop gives an empty list.
+  /// optionally only of [modes]. With [arrivals] the next arrivals from
+  /// [time] instead: `time` and `scheduledTime` are then arrival times, and
+  /// trips ending at [stopId] are included. An unknown stop gives an empty
+  /// list.
   Future<List<TransitDeparture>> departures(
     String stopId, {
     DateTime? time,
     int count = 10,
     Set<TransitMode>? modes,
+    bool arrivals = false,
     CancelToken? cancel,
   });
 

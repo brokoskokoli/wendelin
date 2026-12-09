@@ -2,9 +2,13 @@
 
 | Tool | Risiko | Zweck |
 | --- | --- | --- |
-| `transit__connections` | read | Verbindungen von A (oder „hier“) nach B: Abfahrt und Ankunft mit Verspätung, Dauer, Umstiege mit Umsteigezeit, Linien, Gleis, Ausfall. Argumente `to` (Pflicht), `from`, `time` („HH:mm“ heute oder ISO 8601), `arrive_by`, `count` 1–5 (Standard 3) |
+| `transit__connections` | read | Verbindungen von A (oder „hier“) nach B: Abfahrt und Ankunft mit Verspätung, Dauer, Umstiege mit Umsteigezeit, Linien, Gleis, Ausfall. Argumente `to` (Pflicht), `from`, `time` („HH:mm“ oder ISO 8601, siehe „Uhrzeit“), `arrive_by`, `count` 1–5 (Standard 3) |
 | `transit__departures` | read | Abfahrtstafel einer Haltestelle: Zeit, Verspätung, Linie, Richtung, Gleis (Gleiswechsel „Gl. 8 statt 7“), Ausfall. Argumente `station`, `line` (Filter), `count` 1–15 (Standard 8), `time`, `long_distance_only` |
-| `transit__train_status` | read | Ein Zug („ICE 598“, „ICE598“ oder nur „598“): aktuelle Verspätung, letzter und nächster Halt, Ankunft und Restfahrzeit am Endhalt und am Ziel (`destination`), ausfallende Halte. Gesucht wird in der Tafel des Bezugshalts von jetzt minus 2 h bis plus 4 h, danach der Fahrtverlauf |
+| `transit__train_status` | read | Ein Zug („ICE 598“, „ICE598“ oder nur „598“): aktuelle Verspätung, letzter und nächster Halt, Ankunft und Restfahrzeit am Endhalt und am Ziel (`destination`), ausfallende Halte. Gesucht wird in Abfahrten und Ankünften des Bezugshalts (parallel) von jetzt minus 2 h bis plus 4 h, danach der Fahrtverlauf. Endet der Zug dort, nennt die Antwort „endet in …“ mit Ankunft (Soll, Verspätung, erwartet) und Gleis |
+
+**Uhrzeit** (`TransitIntegration.parseTime`): „HH:mm“ ohne Datum ist Wanduhrzeit der Gerätezone und gilt heute, solange sie höchstens 60 min zurückliegt (gerade abgefahrene oder verspätete Züge), sonst morgen (Wanduhrzeit des Folgetags, auch über Sommerzeitwechsel). ISO-Angaben mit Datum gelten unverändert. Liegt die Zeit nicht auf heute, nennt die Antwort den Tag („ab morgen, 17:30“, sonst z. B. „ab Do 24.12., 08:15“).
+
+**Endhalt** (`transit__train_status`): Der Port liefert mit `departures(…, arrivals: true)` Ankünfte statt Abfahrten (`time`/`scheduledTime` sind dann Ankunftszeiten; MOTIS `stoptimes` mit `arriveBy=true` und `direction=LATER`). Abfahrten und Ankünfte werden in denselben Zeitscheiben parallel geholt; ein Zug, der auch abfährt, zählt über die `tripId` einmal als Abfahrt, ein Zug nur mit Ankunft endet am Bezugshalt. Mit DB-Abfahrtstafel ergibt ein Halt mit `ar` ohne `dp` einen Ankunftseintrag (`RailBoardEntry.arrival`), der der Transitous-Ankunft zugeordnet wird und den Gleiswechsel der Ankunft liefert.
 
 **Dienst** (`TransitService`, Vertrag `transitServiceContract`): `MotisTransitService` für die offene MOTIS-API von Transitous (`https://api.transitous.org`, ohne Schlüssel, eigene MOTIS-Instanz einstellbar). Fake: `FakeTransitService`, Standort-Fake `FakeTransitLocation` (`package:wendelin_integrations/fakes.dart`).
 
