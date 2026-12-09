@@ -1,8 +1,6 @@
 import 'package:test/test.dart';
 import 'package:wendelin_core/wendelin_core.dart';
 import 'package:wendelin_integrations/fakes.dart';
-import 'package:wendelin_integrations/src/common/time.dart'
-    show timeZoneLocation;
 import 'package:wendelin_integrations/src/transit/transit_text.dart';
 import 'package:wendelin_integrations/wendelin_integrations.dart';
 

@@ -40,7 +40,7 @@ final class TransitConnectionsTool extends IntegrationTool
       'delays: departure, arrival, duration, changes, lines, track. Example: '
       'from "Hamburg Hbf", to "Berlin" for "Wie komme ich von Hamburg nach '
       'Berlin?". Without from the current location or the home stop is used. '
-      'A bare time more than 60 minutes ago means tomorrow.';
+      'A bare time over 60 min ago means tomorrow.';
 
   @override
   Map<String, Object?> get inputSchema => const {
