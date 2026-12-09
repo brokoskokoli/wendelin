@@ -332,8 +332,9 @@ String? _attr(XmlElement? e, String name) {
 
 /// Departures of the planned stops [plans] merged with [changes] (same
 /// `s id`): changed time `ct`, changed track `cp`, cancellation `cs="c"`.
-/// Stops only in [changes] (extra trains) count if they carry a train label
-/// and a planned departure. Ordered by planned time.
+/// A stop without departure (`ar` without `dp`, the train ends there) gives
+/// an arrival entry from `ar`. Stops only in [changes] (extra trains) count
+/// if they carry a train label and a planned time. Ordered by planned time.
 List<RailBoardEntry> mergeDbBoard(
   Iterable<Map<String, XmlElement>> plans,
   Map<String, XmlElement> changes,
@@ -346,14 +347,20 @@ List<RailBoardEntry> mergeDbBoard(
   final entries = <RailBoardEntry>[];
   void add(XmlElement? plan, XmlElement? change) {
     final label = plan?.getElement('tl') ?? change?.getElement('tl');
-    final dp = plan?.getElement('dp');
-    final cdp = change?.getElement('dp');
+    final departs =
+        _attr(plan?.getElement('dp'), 'pt') != null ||
+        _attr(change?.getElement('dp'), 'pt') != null;
+    final event = departs ? 'dp' : 'ar';
+    final dp = plan?.getElement(event);
+    final cdp = change?.getElement(event);
     final category = _attr(label, 'c');
     final number = _attr(label, 'n');
     final pt = _attr(dp, 'pt') ?? _attr(cdp, 'pt');
     if (category == null || number == null || pt == null) return;
     final ct = _attr(cdp, 'ct');
-    final path = _attr(cdp, 'cpth') ?? _attr(dp, 'ppth') ?? _attr(cdp, 'ppth');
+    final path = departs
+        ? _attr(cdp, 'cpth') ?? _attr(dp, 'ppth') ?? _attr(cdp, 'ppth')
+        : null;
     final direction = path?.split('|').last.trim();
     entries.add(
       RailBoardEntry(
@@ -366,6 +373,7 @@ List<RailBoardEntry> mergeDbBoard(
         changedTrack: _attr(cdp, 'cp'),
         cancelled: _attr(cdp, 'cs') == 'c',
         direction: direction == null || direction.isEmpty ? null : direction,
+        arrival: !departs,
       ),
     );
   }

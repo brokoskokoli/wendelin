@@ -4,6 +4,7 @@ import 'package:wendelin_integrations/fakes.dart';
 import 'package:wendelin_integrations/src/transit/transit_text.dart';
 import 'package:wendelin_integrations/wendelin_integrations.dart';
 
+import '../helpers.dart' show ctxAt;
 import 'tool_data.dart';
 
 void main() {
@@ -55,6 +56,120 @@ void main() {
       expect((await make(home: hamburg).setupState()).missingSteps, isEmpty);
     },
   );
+
+  group('parseTime', () {
+    final berlin = timeZoneLocation('Europe/Berlin');
+    // Winterzeit: Ortszeit = UTC + 1 h.
+    DateTime local(int h, int m) => DateTime.utc(2026, 12, 8, h - 1, m);
+    DateTime? parse(String text, DateTime now) =>
+        make().parseTime(text, berlin, now);
+
+    test('„17:30“ heute, solange höchstens 60 min vorbei', () {
+      expect(parse('17:30', local(18, 0)), local(17, 30));
+      expect(parse('17:30', local(18, 30)), local(17, 30));
+      expect(parse('17:30', local(8, 0)), local(17, 30));
+    });
+
+    test('„17:30“ mehr als 60 min vorbei: morgen', () {
+      expect(parse('17:30', local(18, 31)), DateTime.utc(2026, 12, 9, 16, 30));
+      expect(parse('7:30', local(23, 0)), DateTime.utc(2026, 12, 9, 6, 30));
+    });
+
+    test('ISO mit Datum bleibt unverändert, auch in der Vergangenheit', () {
+      expect(
+        parse('2026-12-01T17:30', local(18, 31)),
+        DateTime.utc(2026, 12, 1, 16, 30),
+      );
+      expect(
+        parse('2026-12-08T17:30:00Z', local(18, 31)),
+        DateTime.utc(2026, 12, 8, 17, 30),
+      );
+    });
+
+    test('Sommerzeitwechsel 2027-03-28: Wanduhrzeit des Folgetags', () {
+      // Sa 27.03. 20:00 MEZ; morgen gilt schon MESZ (UTC + 2 h).
+      final evening = DateTime.utc(2027, 3, 27, 19);
+      expect(parse('17:30', evening), DateTime.utc(2027, 3, 28, 15, 30));
+      expect(parse('07:30', evening), DateTime.utc(2027, 3, 28, 5, 30));
+      // So 28.03. 01:30 MEZ (vor der Umstellung um 02:00).
+      final night = DateTime.utc(2027, 3, 28, 0, 30);
+      expect(parse('00:15', night), DateTime.utc(2027, 3, 28, 22, 15));
+      expect(parse('01:00', night), DateTime.utc(2027, 3, 28, 0));
+      // Nach der Umstellung: 03:30 MESZ, „01:00“ ist 2,5 h vorbei.
+      final after = DateTime.utc(2027, 3, 28, 1, 30);
+      expect(parse('01:00', after), DateTime.utc(2027, 3, 28, 23));
+    });
+  });
+
+  group('Uhrzeit, die schon vorbei ist', () {
+    // 18:31 Ortszeit: „17:30“ liegt 61 min zurück.
+    final late = DateTime.utc(2026, 12, 8, 17, 31);
+    final tomorrow = DateTime.utc(2026, 12, 9, 16, 30);
+
+    test('transit__connections fragt morgen und nennt „morgen“', () async {
+      final o = await connect(make(), {
+        'from': 'Hamburg',
+        'to': 'Berlin',
+        'time': '17:30',
+      }, ctx: ctxAt(late));
+      expect(o.isError, isFalse, reason: o.text);
+      expect(service.plans.single.time, tomorrow);
+      expect(
+        o.text,
+        contains(
+          'Verbindungen von Hamburg Hbf nach Berlin Hbf (ab morgen, '
+          '17:30):',
+        ),
+      );
+      final by = await connect(make(), {
+        'from': 'Hamburg',
+        'to': 'Berlin',
+        'time': '17:30',
+        'arrive_by': true,
+      }, ctx: ctxAt(late));
+      expect(service.plans.last.time, tomorrow);
+      expect(by.text, contains('(an bis morgen, 17:30)'));
+    });
+
+    test('transit__connections: höchstens 60 min vorbei, heute', () async {
+      final o = await connect(make(), {
+        'from': 'Hamburg',
+        'to': 'Berlin',
+        'time': '17:30',
+      }, ctx: ctxAt(DateTime.utc(2026, 12, 8, 17)));
+      expect(service.plans.single.time, DateTime.utc(2026, 12, 8, 16, 30));
+      expect(o.text, isNot(contains('morgen')));
+      expect(o.text, contains('Verbindungen von Hamburg Hbf nach Berlin Hbf:'));
+    });
+
+    test('transit__connections: anderer Tag mit Datum genannt', () async {
+      final o = await connect(make(), {
+        'from': 'Hamburg',
+        'to': 'Berlin',
+        'time': '2026-12-24T08:15',
+      });
+      expect(o.text, contains('(ab Do 24.12., 08:15)'));
+    });
+
+    test('transit__departures fragt morgen und nennt „morgen“', () async {
+      final o = await toolOf(
+        make(),
+        'transit__departures',
+      ).execute({'station': 'Hamburg Hbf', 'time': '17:30'}, ctxAt(late));
+      expect(o.isError, isFalse, reason: o.text);
+      expect(service.departureCalls.single.time, tomorrow);
+      expect(o.text, contains('an Hamburg Hbf (ab morgen, 17:30)'));
+      final today = await toolOf(make(), 'transit__departures').execute({
+        'station': 'Hamburg Hbf',
+        'time': '17:30',
+      }, ctxAt(DateTime.utc(2026, 12, 8, 7)));
+      expect(
+        service.departureCalls.last.time,
+        DateTime.utc(2026, 12, 8, 16, 30),
+      );
+      expect(today.text, isNot(contains('morgen')));
+    });
+  });
 
   group('Schema', () {
     Map<String, Object?> props(Tool t) =>

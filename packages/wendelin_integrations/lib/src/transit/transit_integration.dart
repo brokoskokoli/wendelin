@@ -261,16 +261,22 @@ final class TransitIntegration implements Integration {
   /// The device time zone of [ctx].
   tz.Location zoneFor(ToolContext ctx) => timeZoneLocation(ctx.timeZone);
 
-  /// [input] as an instant: `HH:mm` is today's wall time in [zone], other
-  /// values ISO 8601 (without offset in [zone]); `null` for no input.
+  /// How long a bare `HH:mm` may lie in the past and still mean today.
+  static const pastTimeGrace = Duration(minutes: 60);
+
+  /// [input] as an instant: `HH:mm` is a wall time in [zone], today while
+  /// it is at most [pastTimeGrace] before [now], else tomorrow (wall time of
+  /// the next day, so across daylight saving changes too); other values ISO
+  /// 8601 (without offset in [zone]), unchanged; `null` for no input.
   DateTime? parseTime(String? input, tz.Location zone, DateTime now) {
     if (input == null || input.trim().isEmpty) return null;
     final text = input.trim();
     if (RegExp(r'^\d{1,2}:\d{2}$').hasMatch(text)) {
-      return LocalDate.of(
-        now,
-        zone,
-      ).atMinutes(parseClockTime(text, 'time'), zone);
+      final minutes = parseClockTime(text, 'time');
+      final today = LocalDate.of(now, zone);
+      final at = today.atMinutes(minutes, zone);
+      if (now.difference(at) <= pastTimeGrace) return at;
+      return today.addDays(1).atMinutes(minutes, zone);
     }
     return IsoInput.parse(text, 'time').instantIn(zone);
   }
@@ -290,12 +296,15 @@ bool railTrainMatches(RailBoardEntry entry, String query) =>
     (entry.line != null &&
         lineMatches('${entry.category} ${entry.line}', query));
 
-/// The rail board entry for [d]: same train ([railLineMatches]) planned at
-/// most [TransitIntegration.railMatchTolerance] apart; `null` if none.
+/// The rail board departure for the departure [d]: same train
+/// ([railLineMatches]) planned at most
+/// [TransitIntegration.railMatchTolerance] apart; arrivals of trains ending
+/// there never match. `null` if none.
 RailBoardEntry? railEntryFor(TransitDeparture d, List<RailBoardEntry> board) {
   RailBoardEntry? best;
   Duration? bestOff;
   for (final e in board) {
+    if (e.arrival) continue;
     final off = e.scheduled.difference(d.scheduledTime).abs();
     if (off > TransitIntegration.railMatchTolerance) continue;
     if (!railLineMatches(d.line, e)) continue;
@@ -308,7 +317,8 @@ RailBoardEntry? railEntryFor(TransitDeparture d, List<RailBoardEntry> board) {
 }
 
 /// [d] with track, track change and cancellation of the rail board entry
-/// [e]; the times stay those of [d].
+/// [e] (of the same kind: both departures or both arrivals); the times stay
+/// those of [d].
 TransitDeparture withRailBoard(TransitDeparture d, RailBoardEntry e) =>
     TransitDeparture(
       tripId: d.tripId,

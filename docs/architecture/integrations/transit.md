@@ -18,7 +18,7 @@ Verbindungen, Abfahrten und Zugstatus über die offene MOTIS-API von Transitous 
 | --- | --- | --- |
 | `transit__connections` | read | Verbindungen von A (oder „hier“) nach B |
 | `transit__departures` | read | Abfahrtstafel einer Haltestelle |
-| `transit__train_status` | read | Verspätung, letzter und nächster Halt eines Zugs, gesucht in der Tafel eines Bahnhofs |
+| `transit__train_status` | read | Verspätung, letzter und nächster Halt eines Zugs, gesucht in Abfahrten und Ankünften eines Bahnhofs (auch Züge, die dort enden) |
 
 Alle drei sind `NoNetworkTarget` (Argumente gehen nur an den eingestellten Dienst) und `TrustedContentSource`. `sensitive: false`: Start, Ziel und Uhrzeit gehen an den Dienst, an Cloud-Modelle jeder Stufe dürfen die Tools.
 
@@ -26,7 +26,9 @@ Alle drei sind `NoNetworkTarget` (Argumente gehen nur an den eingestellten Diens
 
 1. Das Modell ruft ein Tool mit Haltestellennamen oder ohne („hier“).
 2. Haltestelle: aus der Frage (Suche beim Dienst, erster Treffer), sonst bei Verbindungen die nächste Haltestelle zur GPS-Position, sonst die Heimathaltestelle (bei Abfahrten und Zugstatus zuerst die Heimathaltestelle, dann GPS).
-3. Der Dienst liefert Fahrplandaten; die Antwort steht als `<transit_data …>` im Gespräch, Namen maskiert.
+3. Uhrzeit: „HH:mm“ ohne Datum gilt heute, solange sie höchstens 60 min zurückliegt, sonst morgen (Wanduhrzeit des Folgetags in der Gerätezone, auch über Sommerzeitwechsel); ISO mit Datum unverändert. Liegt die Zeit nicht auf heute, nennt die Antwort den Tag („morgen, 17:30“).
+4. Zugstatus: Abfahrten und Ankünfte des Bezugshalts parallel (je Zeitscheibe, je Anfrage 8 s); ein Zug nur mit Ankunft endet dort („endet in …“ mit Ankunft und Gleis), ein durchfahrender Zug zählt über die `tripId` einmal.
+5. Der Dienst liefert Fahrplandaten; die Antwort steht als `<transit_data …>` im Gespräch, Namen maskiert.
 
 **An den Dienst gehen:** Suchtexte für Haltestellen, Haltestellen-IDs, gewünschte Uhrzeit, Zugnummer (über die Abfahrtstafel), bei GPS nur auf zwei Nachkommastellen gerundete Koordinaten (Rahmen um den Punkt, mindestens etwa 1,5 km in jede Richtung). Jede Anfrage trägt den User-Agent `Wendelin/<Version> (+Projektseite)` ohne persönliche Daten. Kein Schlüssel, keine Kennung des Geräts.
 
@@ -37,7 +39,7 @@ Mit eigenem Zugang des Nutzers zur DB Timetables API (DB API Marketplace) ergän
 - **Zugang:** Client-ID und API-Key nur im `SecretStore`, Namensraum `transit.db.` (`client_id`, `api_key`), nie in `AppSettings`, Logs oder Fehlertexten. Die Einstellungsseite hat den Abschnitt „DB-Abfahrtstafel (optional)“ mit Speichern, Prüfen (eine Abfrage an einem festen Bahnhof, ohne zu speichern) und Entfernen. Der Adapter liest den Zugang bei jeder Anfrage.
 - **Abfragen:** `station/<Name>` (Bahnhof zum Namen der Transitous-Haltestelle), `plan/<EVA>/<JJMMTT>/<HH>` je Plan-Stunde und `fchg/<EVA>` (Änderungen), zusammengeführt über die Halt-ID. Cache: Bahnhof und Plan 1 h, Änderungen 30 s.
 - **Zeitgrenze:** Die DB-Abfrage läuft parallel zu Transitous und hat eigene 6 s (`TransitIntegration.railBoardTimeout`); danach antworten die Tools ohne DB-Daten. Fehler der DB (auch unlesbare Antworten oder ein nicht lesbarer Zugang) werden nie zum Tool-Fehler; ein Abbruch gilt über das Abbruch-Token des Tool-Aufrufs. Nur ein abgelehnter Zugang (401/403) erscheint als Hinweis in der Antwort.
-- **Zuordnung:** Eine Transitous-Abfahrt bekommt den DB-Eintrag mit gleicher Kategorie und Zugnummer (sonst gleicher Kategorie und Linie) und einer Planzeit innerhalb von ± 2 min. `transit__departures` fragt die Tafel von t − 2 min bis t + 2 h; `transit__train_status` sucht den Zug zuerst in der DB-Tafel und nimmt Zeit und Verspätung aus der DB, wenn Transitous den Zug nicht kennt.
+- **Zuordnung:** Eine Transitous-Abfahrt bekommt den DB-Eintrag mit gleicher Kategorie und Zugnummer (sonst gleicher Kategorie und Linie) und einer Planzeit innerhalb von ± 2 min. `transit__departures` fragt die Tafel von t − 2 min bis t + 2 h; `transit__train_status` sucht den Zug zuerst in der DB-Tafel und nimmt Zeit und Verspätung aus der DB, wenn Transitous den Zug nicht kennt. Endet ein Zug am Bahnhof (`ar` ohne `dp`), liefert die DB einen Ankunftseintrag, der nur der Transitous-Ankunft zugeordnet wird (Gleiswechsel der Ankunft); Abfahrtstafeln bekommen ihn nicht.
 - **An die DB gehen:** Bahnhofsname, EVA-Nummer, Datum und Stunde, dazu Client-ID und API-Key als Header. Keine Position.
 
 ## Standortregeln
@@ -49,7 +51,7 @@ Mit eigenem Zugang des Nutzers zur DB Timetables API (DB API Marketplace) ergän
 
 ## Cache
 
-Im Dienst, je Anfrage: Haltestellensuche und Haltestellen in der Nähe 24 h, Verbindungen 60 s, Abfahrten 30 s, Fahrtverlauf 30 s. Eine neue Dienst-Adresse baut den Dienst (und damit den Cache) neu.
+Im Dienst, je Anfrage: Haltestellensuche und Haltestellen in der Nähe 24 h, Verbindungen 60 s, Abfahrten und Ankünfte 30 s (Ankünfte mit eigenem Schlüssel über `arriveBy`), Fahrtverlauf 30 s. Eine neue Dienst-Adresse baut den Dienst (und damit den Cache) neu.
 
 ## Quellenpflicht
 
@@ -57,5 +59,5 @@ Transitous verlangt die Nennung der Datenquellen. Die Einstellungsseite zeigt �
 
 ## Grenzen
 
-- Kein Zug ohne Bahnhof: `transit__train_status` sucht in der Tafel eines Bezugshalts (genannt, sonst Heimathaltestelle oder nächste Haltestelle), eine Suche nur nach Zugnummer bietet die API nicht.
+- Kein Zug ohne Bahnhof: `transit__train_status` sucht in Abfahrten und Ankünften eines Bezugshalts (genannt, sonst Heimathaltestelle oder nächste Haltestelle), eine Suche nur nach Zugnummer bietet die API nicht.
 - Gleiswechsel nur, wenn die Datenquelle sie liefert (in Deutschland die DB-Abfahrtstafel, nur mit eigenem Zugang).

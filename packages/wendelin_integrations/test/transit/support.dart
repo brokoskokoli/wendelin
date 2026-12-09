@@ -38,9 +38,11 @@ MockClient fixtureClient(List<http.Request> seen) => MockClient((r) async {
     '/api/v1/map/stops' => json(fixture('map_stops.json')),
     '/api/v6/plan' => json(fixture('plan.json')),
     '/api/v6/stoptimes' =>
-      q['stopId'] == hamburgId
-          ? json(fixture('stoptimes.json'))
-          : json('{"error":"stop not found"}', status: 404),
+      q['stopId'] != hamburgId
+          ? json('{"error":"stop not found"}', status: 404)
+          : q['arriveBy'] == 'true'
+          ? json(fixture('stoptimes_arrivals.json'))
+          : json(fixture('stoptimes.json')),
     '/api/v6/trip' =>
       q['tripId'] == iceTripId
           ? json(fixture('trip.json'))
