@@ -12,9 +12,9 @@ import 'tool_search.dart';
 /// [Integration.sensitive] integrations are only offered to providers whose
 /// privacy level is at least [sensitiveMinimum] (see [catalogFor]).
 ///
-/// With [metaToolThreshold] or more active tools the model first gets only
-/// the meta tool `tools__search` (with the categories in its description);
-/// tools it finds are unlocked for that session and offered from then on.
+/// All active tools are offered directly when their definitions fit in one
+/// request. Larger catalogs remain available through `tools__search` and
+/// relevant tools are offered directly, up to [maxModelToolDefinitions].
 ///
 /// The registry is no [ToolCatalog] itself: the agent always gets a view
 /// for the privacy level of the provider in use and its session
@@ -25,23 +25,26 @@ final class ToolRegistry {
   /// check if `null`).
   ToolRegistry({
     this.platform,
-    this.metaToolThreshold = 30,
+    this.metaToolThreshold = maxModelToolDefinitions + 1,
     this._sensitiveMinimum,
-  });
+  }) : assert(
+         metaToolThreshold > 0 &&
+             metaToolThreshold <= maxModelToolDefinitions + 1,
+       );
+
+  /// Shared request ceiling for providers using Chat Completions.
+  static const maxModelToolDefinitions = 128;
 
   /// Platform of this device.
   final AppPlatform? platform;
 
-  /// From this many active tools on, only `tools__search` is offered.
+  /// From this many active tools on, offer `tools__search` and selected tools.
   final int metaToolThreshold;
 
   final Map<String, _Entry> _entries = {};
   final Map<String, _Entry> _toolOwner = {};
   final Set<String> _disabledTools = {};
-  final Map<String, Set<String>> _unlocked = {};
-  // Unlocked by [preloadForRequest]; replaced with every request.
-  final Map<String, Set<String>> _preloaded = {};
-  final Map<String, String?> _languages = {};
+  final Map<String, _ToolSession> _sessions = {};
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
   /// Emits after every change of integrations, activation, status,
@@ -118,11 +121,8 @@ final class ToolRegistry {
       }
       _toolOwner.remove(tool.name);
       _disabledTools.remove(tool.name);
-      for (final names in _unlocked.values) {
-        names.remove(tool.name);
-      }
-      for (final names in _preloaded.values) {
-        names.remove(tool.name);
+      for (final session in _sessions.values) {
+        session.remove(tool.name);
       }
     }
     _changed();
@@ -183,19 +183,13 @@ final class ToolRegistry {
   /// Status of the integration [id].
   IntegrationStatus status(String id) => info(id).status;
 
-  /// Names of the tools unlocked by `tools__search` in [sessionId].
+  /// Names of the tools unlocked by search or preloading in [sessionId].
   Set<String> unlockedTools(String sessionId) =>
-      Set.unmodifiable({...?_unlocked[sessionId], ...?_preloaded[sessionId]});
+      Set.unmodifiable(_sessions[sessionId]?.byRecency ?? const <String>{});
 
-  /// Most integrations [preloadForRequest] unlocks (small models get
-  /// overloaded by more).
-  static const maxPreloaded = 3;
-
-  /// Unlocks, before the first model call, the tools of the integrations
-  /// that [requestText] names by topic words (`topicWordsFor` the language of [languageTag]), at
-  /// most [maxPreloaded]. Only tools the provider with [level] may see are
-  /// unlocked (K10); `tools__search` stays as the fallback. Without meta
-  /// mode all tools are offered anyway. Returns the integration ids.
+  /// Preloads the tools of active integrations named by [requestText]'s
+  /// topic words when the full catalog does not fit. Only tools visible to
+  /// [level] can be preloaded. Returns the matching integration ids.
   List<String> preloadForRequest(
     String requestText,
     PrivacyLevel level, {
@@ -203,48 +197,32 @@ final class ToolRegistry {
     String? languageTag,
   }) {
     final active = _active(level);
-    if (active.length < metaToolThreshold) return const [];
-    _languages[sessionId] = languageTag;
-    final topics = topicIntegrationsIn(
-      requestText,
-      languageTag: languageTag,
-    ).toSet();
-    final ids =
-        <String>[
-          for (final id in {for (final e in active) e.integration.id})
-            if (topics.contains(id)) id,
-        ]..sort(
-          (a, b) =>
-              _topicRank(a, languageTag).compareTo(_topicRank(b, languageTag)),
-        );
-    final chosen = ids.take(maxPreloaded).toSet();
-    // Replaces the previous request's preload; tools found by search stay.
-    final names = {
-      for (final e in active)
-        if (chosen.contains(e.integration.id)) e.tool.name,
-    };
-    final old = _preloaded[sessionId] ?? const <String>{};
-    if (old.length != names.length || !old.containsAll(names)) {
-      _preloaded[sessionId] = names;
+    final existing = _sessions[sessionId];
+    if (active.length < metaToolThreshold && existing == null) return const [];
+    final session =
+        existing ?? _sessions.putIfAbsent(sessionId, _ToolSession.new);
+    session.languageTag = languageTag;
+    final topics = active.length < metaToolThreshold
+        ? const <String>{}
+        : topicIntegrationsIn(requestText, languageTag: languageTag).toSet();
+    final selected = [
+      for (final entry in active)
+        if (topics.contains(entry.integration.id)) entry,
+    ];
+    if (session.preload(selected.map((entry) => entry.tool.name).toSet())) {
       _changed();
     }
-    return chosen.toList();
+    return {for (final entry in selected) entry.integration.id}.toList();
   }
-
-  static int _topicRank(String id, String? languageTag) =>
-      topicWordsFor(languageTag).keys.toList().indexOf(id);
 
   /// Forgets the tools unlocked in [sessionId] (session ended).
   void endSession(String sessionId) {
-    _languages.remove(sessionId);
-    final a = _unlocked.remove(sessionId);
-    final b = _preloaded.remove(sessionId);
-    if (a != null || b != null) _changed();
+    if (_sessions.remove(sessionId) != null) _changed();
   }
 
-  /// Specs for a provider with privacy [level] in [sessionId]: active tools
-  /// sorted by name, or – from [metaToolThreshold] on – `tools__search`
-  /// followed by the tools unlocked in this session.
+  /// Specs visible to [level], sorted by name. Overflow catalogs reserve
+  /// one slot for `tools__search` and select tools by recent relevance in
+  /// the session.
   List<ToolSpec> activeSpecsFor(
     PrivacyLevel level, {
     required String sessionId,
@@ -271,12 +249,18 @@ final class ToolRegistry {
     if (active.length < metaToolThreshold) {
       return [for (final e in active) e.tool];
     }
+    final visible = {for (final e in active) e.tool.name};
+    final recent = _sessions[sessionId]?.byRecency.toList().reversed;
+    final ranked = {
+      ...?recent?.where(visible.contains),
+      // Fill the provider's remaining slots in stable order at real overflow.
+      if (active.length > maxModelToolDefinitions) ...visible,
+    };
+    final selected = ranked.take(maxModelToolDefinitions - 1).toSet();
     return [
       _searchTool(active),
       for (final e in active)
-        if ((_unlocked[sessionId]?.contains(e.tool.name) ?? false) ||
-            (_preloaded[sessionId]?.contains(e.tool.name) ?? false))
-          e.tool,
+        if (selected.contains(e.tool.name)) e.tool,
     ];
   }
 
@@ -298,11 +282,12 @@ final class ToolRegistry {
   ToolSearchTool _searchTool(List<CatalogEntry> active) => ToolSearchTool(
     candidates: active,
     unlock: _unlock,
-    languageFor: (sessionId) => _languages[sessionId],
+    languageFor: (sessionId) => _sessions[sessionId]?.languageTag,
   );
 
   void _unlock(String sessionId, List<String> names) {
-    _unlocked.putIfAbsent(sessionId, () => {}).addAll(names);
+    if (names.isEmpty) return;
+    _sessions.putIfAbsent(sessionId, _ToolSession.new).unlock(names);
     _changed();
   }
 
@@ -353,6 +338,42 @@ final class ToolRegistry {
 
   void _changed() {
     if (!_changes.isClosed) _changes.add(null);
+  }
+}
+
+/// Search hits last for the session, while preloads are tied to the request.
+final class _ToolSession {
+  final Set<String> _unlocked = {};
+  Set<String> _preloaded = {};
+  final Set<String> byRecency = {};
+  String? languageTag;
+
+  bool preload(Set<String> names) {
+    final oldOrder = byRecency.toList();
+    byRecency.removeAll(_preloaded.difference(_unlocked));
+    _preloaded = names;
+    _prioritize(names);
+    final order = byRecency.toList();
+    return oldOrder.length != order.length ||
+        order.indexed.any((entry) => oldOrder[entry.$1] != entry.$2);
+  }
+
+  void unlock(List<String> names) {
+    _unlocked.addAll(names);
+    // Keep the search's best hit newest so it wins if only a few slots fit.
+    _prioritize(names.reversed);
+  }
+
+  void remove(String name) {
+    _unlocked.remove(name);
+    _preloaded.remove(name);
+    byRecency.remove(name);
+  }
+
+  void _prioritize(Iterable<String> names) {
+    byRecency
+      ..removeAll(names)
+      ..addAll(names);
   }
 }
 

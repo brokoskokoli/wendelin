@@ -45,7 +45,7 @@ Mit eigenem Zugang des Nutzers zur DB Timetables API (DB API Marketplace) ergän
 ## Standortregeln
 
 - Nur mit Haken „GPS-Position verwenden“ (`TransitConfig.useGps`, Standard aus). Die Berechtigung fragt die Seite beim Anhaken (Erklärung, dann `LocationPort.requestPermission`), nie beim Start; verweigert zeigt die Seite den Weg in die Android-Einstellungen.
-- `transitLocationPortProvider` liest die Position bei jeder Frage neu (8 s Zeitlimit, Abbruch), über `platformPortsProvider.location`, unabhängig davon, ob die Integration `location` eingeschaltet ist.
+- `transitLocationPortProvider` liest die Position bei jeder Frage neu (12 s Zeitlimit, Abbruch), über `platformPortsProvider.location`, unabhängig davon, ob die Integration `location` eingeschaltet ist.
 - Abfluss-Schutz wie beim Wetter (ADR 0023, `docs/architecture/privacy.md`): Position nur, wenn das Ziel der Frage die Mindeststufe für sensible Daten erreicht (Standard `tee`) oder `location` als nicht sensibel markiert ist. Sonst, ohne Berechtigung oder ohne Fix `null`, nie ein Fehler; dann gilt die Heimathaltestelle.
 - Die nächste Haltestelle wählt das Gerät mit der genauen Position. Koordinaten, Haltestellen und Ziele stehen nie in Logs oder Fehlertexten.
 

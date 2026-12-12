@@ -27,21 +27,26 @@ void main() {
     String text, {
     required PrivacyLevel level,
     String? language,
+    bool useDefaultThreshold = false,
   }) async {
     final storage = openInMemoryStorage();
     addTearDown(storage.close);
     final session = await storage.conversations.startNew(
       DateTime(2026, 10, 21),
     );
-    final registry = ToolRegistry(
-      metaToolThreshold: 3,
-      sensitiveMinimum: PrivacyLevel.tee,
-    );
+    final registry = useDefaultThreshold
+        ? ToolRegistry(sensitiveMinimum: PrivacyLevel.tee)
+        : ToolRegistry(
+            metaToolThreshold: 3,
+            sensitiveMinimum: PrivacyLevel.tee,
+          );
     for (final i in [
       _i('alarms'),
       _i('weather'),
       _i('maps'),
       _i('calendar', sensitive: true),
+      if (useDefaultThreshold)
+        for (var i = 0; i < 16; i++) _i('integration_$i'),
     ]) {
       await registry.registerIntegration(i, enabled: true);
     }
@@ -74,6 +79,18 @@ void main() {
     expect(events.last, isA<AgentDone>(), reason: '$events');
     return [for (final t in provider.requests.first.tools) t.name];
   }
+
+  test('Modell bekommt auch oberhalb von 30 alle verfügbaren Tools', () async {
+    final tools = await firstCallTools(
+      'Erzähl mir einen Witz',
+      level: PrivacyLevel.standard,
+      useDefaultThreshold: true,
+    );
+    expect(tools, hasLength(38));
+    expect(tools, containsAll(['weather__a', 'integration_15__b']));
+    expect(tools, isNot(contains(ToolSearchTool.toolName)));
+    expect(tools.where((n) => n.startsWith('calendar')), isEmpty);
+  });
 
   test(
     '„Stell mir einen Wecker um 7“: erster Aufruf enthält alarms__*',

@@ -7,6 +7,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-12
+
+More reliable weather by location and better tool availability when many integrations are enabled.
+
+### Fixed
+- **Current location for weather and public transport** – Android requests GPS and network location in parallel, so an available approximate fix can be used without waiting for GPS.
+- **Large integration catalogs** – the assistant receives up to 128 tool definitions directly and can look up the rest. MCP tools are no longer discarded at 128 per server.
+- **Train status and routing** – train lookup includes services that terminate at the queried station, past departure times without a date refer to the next day, and short routing keywords can match whole words.
+
 ## [0.2.0] - 2026-12-09
 
 Trains and public transport by voice, and written answers with tables.
@@ -166,7 +175,8 @@ Download the APK below and install it. On Android 13 and later, you may have to 
 Certificate fingerprint (SHA-256): `A9:E9:5A:13:98:34:19:23:4B:DB:8F:CA:F6:0F:1B:84:18:88:36:86:7B:F8:DC:38:99:15:B5:25:39:DC:09:7B`
 APK checksum: see `SHA256SUMS`.
 
-[Unreleased]: https://github.com/brokoskokoli/wendelin/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/brokoskokoli/wendelin/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/brokoskokoli/wendelin/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/brokoskokoli/wendelin/compare/v0.1.11...v0.2.0
 [0.1.11]: https://github.com/brokoskokoli/wendelin/compare/v0.1.10...v0.1.11
 [0.1.10]: https://github.com/brokoskokoli/wendelin/compare/v0.1.9...v0.1.10

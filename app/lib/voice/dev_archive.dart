@@ -42,7 +42,7 @@ const devArchiveMaxPending = 16;
 /// equal, a build can set `--dart-define=WENDELIN_VERSION`).
 const devArchiveAppVersion = String.fromEnvironment(
   'WENDELIN_VERSION',
-  defaultValue: '0.2.0+13',
+  defaultValue: '0.2.1+14',
 );
 
 final _info = <String, Map<String, Object?>>{};

@@ -217,7 +217,7 @@ class AgentRun {
 //             RetryOfferRequired, Verification, Done, Failed
 ```
 
-**Tool-Auswahl bei vielen Tools**: Ab ca. 30 aktiven Tools schickt die App vor dem ersten Aufruf die Tools der per Wortliste erkannten Integrationen (höchstens ~3, Wortlisten je Sprache unter `wendelin_core/lib/src/tools/topic_words/`; die Routing-Regeln nutzen die Listen aller Sprachen gemischt, die Vorab-Freischaltung nur die aktuelle Sprache; „ruf“ allein schaltet Kontakte nicht frei, „anrufen“ schon, K91) direkt mit; `tools__search` bleibt Fallback, der Datenschutzfilter bleibt unverändert (K89). Spart Tokens und hilft kleinen Modellen bei der richtigen Wahl.
+**Tool-Auswahl bei vielen Tools**: Das Modell erhält bis zu 128 aktive, für das aktuelle Provider-Ziel sichtbare Tool-Definitionen direkt. Bei mehr Tools belegt `tools__search` einen Platz innerhalb der Grenze des Chat-Completions-Formats. Die App priorisiert die Tools der per Wortliste erkannten Integrationen und füllt freie Plätze mit weiteren sichtbaren Tools. Die Suche greift auf den gesamten sichtbaren Katalog zu, gibt weitere Treffer seitenweise frei und priorisiert neu gefundene Tools im nächsten Aufruf. Die Wortlisten je Sprache liegen unter `wendelin_core/lib/src/tools/topic_words/` (K91).
 
 **Prompt Caching**: System-Prompt und Tool-Specs stehen stabil am Anfang des Kontexts, damit Provider mit Caching sie günstig wiederverwenden.
 

@@ -35,7 +35,7 @@ Nutzer-Overrides (`McpToolOverride.risk`) heben die Stufe nur an (K8 b).
 
 **Kontextbudget**: Tool-Specs gehen bei jeder Anfrage ans Modell. Darum gelten diese Grenzen:
 - Ein Tool mit einem Schema über 8 KB (kodiertes JSON) wird nicht angeboten.
-- Je Server werden höchstens 128 Tools angeboten. Der Client liest ohnehin höchstens 1024 Tools.
+- Der Client liest je Server höchstens 1024 Tools. Alle gültigen Tools stehen im Katalog. Ab 129 sichtbaren Tools bleiben sie über `tools__search` verfügbar.
 - Doppelte Tool-Namen: Das erste Vorkommen gilt.
 - Beschreibungen werden auf 1024 Zeichen gekürzt.
 

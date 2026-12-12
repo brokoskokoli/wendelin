@@ -18,6 +18,7 @@ import 'package:wendelin_agent/wendelin_agent.dart';
 import 'package:wendelin_core/testing.dart';
 import 'package:wendelin_core/wendelin_core.dart';
 import 'package:wendelin_storage/wendelin_storage.dart';
+import 'package:wendelin_tools/wendelin_tools.dart';
 
 import '../support/test_env.dart';
 
@@ -549,7 +550,11 @@ void main() {
                 create: (_) => FakeIntegration(
                   id: 'spy',
                   tools: [
-                    for (var i = 0; i < 30; i++)
+                    for (
+                      var i = 0;
+                      i <= ToolRegistry.maxModelToolDefinitions;
+                      i++
+                    )
                       FakeTool(
                         name: 'spy__werkzeug$i',
                         description: 'Spion $i',
@@ -566,8 +571,8 @@ void main() {
         final registry = c.read(toolRegistryProvider);
         final search = registry
             .catalogFor(PrivacyLevel.standard, sessionId: old)
-            .lookup('tools__search');
-        expect(search, isNotNull, reason: 'ab 30 Tools gibt es das Meta-Tool');
+            .lookup(ToolSearchTool.toolName);
+        expect(search, isNotNull);
         await search!.execute(
           {'query': 'spy werkzeug'},
           ToolContext(

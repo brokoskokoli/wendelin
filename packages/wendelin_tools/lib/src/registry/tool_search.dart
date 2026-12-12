@@ -8,8 +8,9 @@ import '../executor/result_shaper.dart';
 typedef CatalogEntry = ({Integration integration, Tool tool});
 
 /// Meta tool `tools__search`, offered instead of all tools once many are
-/// active. Finds tools by words and/or category (integration id), returns
-/// their specs and unlocks them for the session via [unlock].
+/// active. Finds tools by words and/or category (integration id). Returns
+/// compact results and makes their specs available for the next model call
+/// via [unlock].
 final class ToolSearchTool
     implements Tool, NoNetworkTarget, ResultTrustAware, ResultOriginAware {
   /// Creates the meta tool over [candidates] (the active tools the current
@@ -20,7 +21,11 @@ final class ToolSearchTool
     this.languageFor,
     this.maxResults = 10,
   }) : _candidates = candidates,
-       categories = _categoriesOf(candidates);
+       categories = _categoriesOf(candidates),
+       assert(maxResults > 0);
+
+  // Keep the search definition small even with many custom integrations.
+  static const _sampledCategories = 12;
 
   /// Reserved name of the meta tool.
   static const toolName = 'tools__search';
@@ -52,7 +57,7 @@ final class ToolSearchTool
 
   @override
   bool isResultTrusted(List<ContentBlock> content) {
-    // The result only repeats descriptions. Foreign only if a hit comes from
+    // The result names the matching tools. Foreign only if a hit comes from
     // an MCP server or HTTP tool ticked „may contain untrusted content“
     // (third parties write those descriptions). Fail-closed: unreadable
     // result, unknown name or unknown origin count as foreign.
@@ -122,12 +127,20 @@ final class ToolSearchTool
   String get name => toolName;
 
   @override
-  String get description =>
-      'Es gibt viele Tools; sie werden erst nach einer Suche freigeschaltet. '
-      'Sucht passende Tools per Stichwort (query) und/oder Kategorie '
-      '(category) und schaltet die Treffer frei; danach direkt aufrufen. '
-      'Kategorien: '
-      '${categories.entries.map((e) => '${e.key} (${e.value})').join(', ')}.';
+  String get description {
+    final sample = categories.entries
+        .take(_sampledCategories)
+        .map((e) => '${e.key} (${e.value})')
+        .join(', ');
+    final more = categories.length > _sampledCategories
+        ? ' Weitere Kategorien sind in den Treffern aufgeführt.'
+        : '';
+    return 'Es gibt viele Tools; weitere schaltet diese Suche frei. '
+        'Suche per Stichwort (query) und/oder Kategorie (category). '
+        'Ohne Suchbegriff werden Tools aufgelistet. '
+        'Für weitere Treffer mit derselben Suche und next_offset als offset '
+        'erneut aufrufen. Kategorien: $sample.$more';
+  }
 
   @override
   Map<String, Object?> get inputSchema => {
@@ -140,8 +153,14 @@ final class ToolSearchTool
       },
       'category': {
         'type': 'string',
-        'enum': categories.keys.toList(),
+        if (categories.length <= _sampledCategories)
+          'enum': categories.keys.toList(),
         'description': 'Nur Tools dieser Kategorie',
+      },
+      'offset': {
+        'type': 'integer',
+        'minimum': 0,
+        'description': 'next_offset der vorigen Seite derselben Suche',
       },
     },
     'additionalProperties': false,
@@ -160,43 +179,53 @@ final class ToolSearchTool
   ) async {
     final query = (args['query'] as String?)?.trim() ?? '';
     final category = args['category'] as String?;
-    if (query.isEmpty && category == null) {
-      return ToolOutcome.error('Bitte query oder category angeben.');
+    if (category != null && !categories.containsKey(category)) {
+      return ToolOutcome.error('Unbekannte Tool-Kategorie.');
     }
-    final found = search(
+    final offset = (args['offset'] as num?)?.toInt() ?? 0;
+    final page = _ranked(
       query,
       category: category,
       languageTag: languageFor?.call(ctx.sessionId) ?? ctx.locale,
-    );
-    unlock(ctx.sessionId, [for (final t in found) t.name]);
+    ).skip(offset).take(maxResults + 1).toList();
+    final hits = page.take(maxResults);
+    unlock(ctx.sessionId, [for (final e in hits) e.tool.name]);
     final json = jsonEncode({
       'tools': [
-        for (final t in found)
-          {
-            'name': t.name,
-            'description': t.description,
-            'input_schema': t.inputSchema,
-          },
+        for (final e in hits)
+          {'name': e.tool.name, 'category': e.integration.id},
       ],
-      if (found.isEmpty)
+      if (page.length > maxResults) 'next_offset': offset + maxResults,
+      if (hits.isEmpty)
         'hinweis':
             'Keine passenden Tools. Andere Stichworte oder eine '
             'Kategorie versuchen.',
     });
     return ToolOutcome.text(
       json,
-      summary: found.isEmpty
+      summary: hits.isEmpty
           ? 'Keine Tools gefunden'
-          : '${found.length} Tools freigeschaltet',
+          : '${hits.length} Tools freigeschaltet',
     );
   }
 
   /// Tools matching [query] (any word, case-insensitive, in name,
   /// description or integration name, or topic word of the language of
   /// [languageTag]) and [category], best first.
-  List<Tool> search(String query, {String? category, String? languageTag}) {
-    final words = query
-        .toLowerCase()
+  List<Tool> search(String query, {String? category, String? languageTag}) =>
+      _ranked(
+        query,
+        category: category,
+        languageTag: languageTag,
+      ).take(maxResults).map((entry) => entry.tool).toList();
+
+  Iterable<CatalogEntry> _ranked(
+    String query, {
+    String? category,
+    String? languageTag,
+  }) {
+    final normalized = query.trim().toLowerCase();
+    final words = normalized
         .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
         .where((w) => w.length >= 2)
         .toSet();
@@ -206,9 +235,11 @@ final class ToolSearchTool
       query,
       languageTag: languageTag,
     ).toSet();
-    final scored = <(int, Tool)>[];
-    for (final (:integration, :tool) in _candidates) {
+    final scored = <(int, CatalogEntry)>[];
+    for (final entry in _candidates) {
+      final (:integration, :tool) = entry;
       if (category != null && integration.id != category) continue;
+      if (normalized == tool.name.toLowerCase()) return [entry];
       final haystack = [
         tool.name,
         tool.description,
@@ -218,12 +249,12 @@ final class ToolSearchTool
       final score =
           words.where(haystack.contains).length +
           (topical.contains(integration.id) ? 2 : 0);
-      if (score > 0 || words.isEmpty) scored.add((score, tool));
+      if (score > 0 || words.isEmpty) scored.add((score, entry));
     }
     scored.sort((a, b) {
       final byScore = b.$1.compareTo(a.$1);
-      return byScore != 0 ? byScore : a.$2.name.compareTo(b.$2.name);
+      return byScore != 0 ? byScore : a.$2.tool.name.compareTo(b.$2.tool.name);
     });
-    return [for (final (_, t) in scored.take(maxResults)) t];
+    return scored.map((entry) => entry.$2);
   }
 }
