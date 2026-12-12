@@ -428,8 +428,8 @@ final class McpClient {
             all.add(McpToolInfo.fromJson(entry));
           }
         }
-        // Schutz vor riesigen Listen: mehr als maxListedTools werden nie
-        // angeboten (McpIntegration nimmt ohnehin nur maxToolsPerServer).
+        // Schutz vor riesigen Listen: über alle Seiten höchstens
+        // maxListedTools Tools übernehmen.
         if (all.length >= maxListedTools) {
           _log('MCP: mehr als $maxListedTools Tools, Rest ignoriert');
           return all.sublist(0, maxListedTools);

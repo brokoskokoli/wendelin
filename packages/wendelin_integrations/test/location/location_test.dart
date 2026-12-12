@@ -333,18 +333,34 @@ void main() {
       expect(p.longitude, 9.99);
     });
 
-    test('ohne Fix nach der Frist: null (Heimatort)', () {
+    test('Standort nach langsamem Start: Fix ohne Ortsnamen nutzbar', () {
       fakeAsync((async) {
-        final w = LocationWeatherPort(_HangingPort());
+        final device = _PendingPort();
+        final w = LocationWeatherPort(device);
+        Place? result;
+        w.currentPlace().then((place) => result = place);
+
+        async.elapse(const Duration(seconds: 9));
+        device.fix.complete(_hamburg);
+        async.flushMicrotasks();
+
+        expect(result?.name, 'Aktueller Standort');
+        expect((result?.latitude, result?.longitude), (53.55, 9.99));
+      });
+    });
+
+    test('ohne Fix nach 12 s: null (Heimatort)', () {
+      fakeAsync((async) {
+        final w = LocationWeatherPort(_PendingPort());
         var done = false;
         Place? result = const Place(name: 'x', latitude: 0, longitude: 0);
         w.currentPlace().then((p) {
           done = true;
           result = p;
         });
-        async.elapse(const Duration(seconds: 7));
+        async.elapse(const Duration(seconds: 11));
         expect(done, isFalse);
-        async.elapse(const Duration(seconds: 2));
+        async.elapse(const Duration(seconds: 1));
         expect(done, isTrue);
         expect(result, isNull);
       });
@@ -352,7 +368,7 @@ void main() {
 
     test('Abbruch beendet die Suche sofort mit null', () {
       fakeAsync((async) {
-        final w = LocationWeatherPort(_HangingPort());
+        final w = LocationWeatherPort(_PendingPort());
         final cancel = CancelToken();
         var done = false;
         w.currentPlace(cancel: cancel).then((_) => done = true);
@@ -366,8 +382,10 @@ void main() {
   });
 }
 
-/// A port whose fix never arrives.
-final class _HangingPort implements LocationPort {
+/// A port whose fix is supplied by the test.
+final class _PendingPort implements LocationPort {
+  final fix = Completer<GeoFix>();
+
   @override
   Future<bool> hasPermission() async => true;
 
@@ -375,5 +393,5 @@ final class _HangingPort implements LocationPort {
   Future<bool> requestPermission() async => true;
 
   @override
-  Future<GeoFix> current() => Completer<GeoFix>().future;
+  Future<GeoFix> current() => fix.future;
 }

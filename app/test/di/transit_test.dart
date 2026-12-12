@@ -212,7 +212,7 @@ void main() {
       );
     });
 
-    test('nach 8 s ohne Fix: null', () {
+    test('nach 12 s ohne Fix: null', () {
       fakeAsync((async) {
         final hanging = _HangingLocation();
         final port = GatedTransitLocation(
@@ -227,7 +227,7 @@ void main() {
             done = true;
           }),
         );
-        async.elapse(const Duration(seconds: 7));
+        async.elapse(const Duration(seconds: 11));
         expect(done, isFalse);
         async.elapse(const Duration(seconds: 1));
         expect(done, isTrue);

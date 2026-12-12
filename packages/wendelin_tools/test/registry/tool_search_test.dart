@@ -69,15 +69,12 @@ void main() {
     expect(search.search('Artikel', category: 'cal'), isEmpty);
   });
 
-  test('execute liefert Specs als JSON und schaltet frei', () async {
+  test('execute liefert kompakte Treffer und schaltet frei', () async {
     final o = await search.execute({'query': 'Einkaufsliste'}, _ctx());
     final json = jsonDecode(o.text) as Map<String, Object?>;
     final tools = json['tools']! as List;
-    expect(tools.single, {
-      'name': 'shop__add',
-      'description': 'Artikel auf die Einkaufsliste setzen',
-      'input_schema': {'type': 'object'},
-    });
+    expect(tools.single, {'name': 'shop__add', 'category': 'shop'});
+    expect(json, isNot(contains('next_offset')));
     expect(o.summary, '1 Tools freigeschaltet');
     expect(unlocked.single.$1, 's');
     expect(unlocked.single.$2, ['shop__add']);
@@ -90,10 +87,57 @@ void main() {
     expect(o.summary, 'Keine Tools gefunden');
   });
 
-  test('weder query noch category: Fehler', () async {
-    final o = await search.execute({'query': '  '}, _ctx());
-    expect(o.isError, isTrue);
-    expect(unlocked, isEmpty);
+  test('ohne Stichwort alle Kategorien seitenweise auflisten', () async {
+    final first = await search.execute(const {}, _ctx());
+    final firstPage = jsonDecode(first.text) as Map<String, Object?>;
+    expect(firstPage['tools'], [
+      {'name': 'cal__create', 'category': 'cal'},
+      {'name': 'cal__delete', 'category': 'cal'},
+    ]);
+    final nextOffset = firstPage['next_offset'];
+    expect(nextOffset, 2);
+
+    final second = await search.execute({'offset': nextOffset}, _ctx());
+    final secondPage = jsonDecode(second.text) as Map<String, Object?>;
+    expect(secondPage['tools'], [
+      {'name': 'cal__list', 'category': 'cal'},
+      {'name': 'shop__add', 'category': 'shop'},
+    ]);
+    expect(secondPage, isNot(contains('next_offset')));
+    expect(unlocked.last.$2, ['cal__list', 'shop__add']);
+  });
+
+  test('nicht angezeigte Kategorien bleiben abfragbar', () async {
+    final larger = ToolSearchTool(
+      candidates: [
+        for (var i = 0; i < 20; i++)
+          _e(
+            FakeIntegration(id: 'test_$i', tools: []),
+            'test_${i}__tool',
+            'Tool',
+          ),
+      ],
+      unlock: (_, _) {},
+    );
+    expect(larger.description, isNot(contains('test_9')));
+    final props = larger.inputSchema['properties']! as Map;
+    expect(props['category'], isNot(contains('enum')));
+    final result = await larger.execute({'category': 'test_9'}, _ctx());
+    expect(result.text, contains('test_9__tool'));
+    final invalid = await larger.execute({'category': 'unknown'}, _ctx());
+    expect(invalid.isError, isTrue);
+  });
+
+  test('exakter Name steht vor anderen Treffern mit denselben Wörtern', () {
+    final exact = ToolSearchTool(
+      candidates: [
+        _e(_cal, 'cal__a_delete', 'Delete event'),
+        _e(_cal, 'cal__delete', 'Delete event'),
+      ],
+      unlock: (_, _) {},
+      maxResults: 1,
+    );
+    expect(exact.search(' CAL__DELETE ').single.name, 'cal__delete');
   });
 
   test('Schema validiert Kategorie', () {

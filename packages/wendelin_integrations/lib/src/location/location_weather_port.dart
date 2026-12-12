@@ -21,7 +21,7 @@ final class LocationWeatherPort implements WeatherLocationPort {
   const LocationWeatherPort(this.port, {this.timeout = defaultTimeout});
 
   /// Upper bound for the whole lookup.
-  static const defaultTimeout = Duration(seconds: 8);
+  static const defaultTimeout = LocationPort.lookupTimeout;
 
   /// The device position.
   final LocationPort port;

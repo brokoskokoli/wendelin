@@ -180,32 +180,31 @@ void main() {
     expect(byMcp['get_weather']!.spec.name, 'mcp_home__get_weather');
   });
 
-  test(
-    'Kontextbudget: zu große Schemas und zu viele Tools werden gemeldet',
-    () {
-      final i = integration();
-      Map<String, Object?> schemaOf(int bytes) => {
-        'type': 'object',
-        'description': 'x' * bytes,
-      };
-      final tools = i.buildTools([
-        McpToolInfo(name: 'gross', inputSchema: schemaOf(maxSchemaBytes)),
-        McpToolInfo(name: 'grenze', inputSchema: schemaOf(maxSchemaBytes - 60)),
-        for (var n = 0; n < maxToolsPerServer + 2; n++)
-          McpToolInfo(name: 'tool_$n'),
-      ]);
-      expect(tools, hasLength(maxToolsPerServer));
-      expect(tools.first.mcpName, 'grenze');
-      expect(
-        McpSchema.from(schemaOf(maxSchemaBytes - 60)).withinBudget,
-        isTrue,
-      );
-      final skipped = {for (final s in i.skippedTools) s.name: s.reason};
-      expect(skipped.keys, ['gross', 'tool_127', 'tool_128', 'tool_129']);
-      expect(skipped['gross'], startsWith('Schema zu groß (8 KB'));
-      expect(skipped['tool_129'], 'mehr als 128 Tools auf diesem Server');
-    },
-  );
+  test('Kontextbudget: zu große Schemas werden gemeldet', () {
+    final i = integration();
+    Map<String, Object?> schemaOf(int bytes) => {
+      'type': 'object',
+      'description': 'x' * bytes,
+    };
+    final tools = i.buildTools([
+      McpToolInfo(name: 'gross', inputSchema: schemaOf(maxSchemaBytes)),
+      McpToolInfo(name: 'grenze', inputSchema: schemaOf(maxSchemaBytes - 60)),
+    ]);
+    expect(tools.single.mcpName, 'grenze');
+    expect(McpSchema.from(schemaOf(maxSchemaBytes - 60)).withinBudget, isTrue);
+    expect(i.skippedTools.single.name, 'gross');
+    expect(i.skippedTools.single.reason, startsWith('Schema zu groß (8 KB'));
+  });
+
+  test('auch mehr als 128 gültige Tools bleiben verfügbar', () {
+    final i = integration();
+    final tools = i.buildTools([
+      for (var n = 0; n < 135; n++) McpToolInfo(name: 'tool_$n'),
+    ]);
+    expect(tools, hasLength(135));
+    expect(tools.last.mcpName, 'tool_134');
+    expect(i.skippedTools, isEmpty);
+  });
 
   test('onCall meldet Antwort, Tool-Fehler und Verbindungsfehler, nicht den '
       'Abbruch', () async {

@@ -12,6 +12,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
@@ -21,6 +22,8 @@ import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
 /**
@@ -36,9 +39,15 @@ class LocationChannel(private val activity: Activity, messenger: BinaryMessenger
 
     private val channel = MethodChannel(messenger, CHANNEL)
     private val io: ExecutorService = Executors.newSingleThreadExecutor()
+    // Older Android exposes a blocking geocoder. Keep at most one legacy call
+    // running, with no queue, so a stalled backend can't delay future fixes.
+    private val legacyGeocoding = ThreadPoolExecutor(
+        0, 1, 1, TimeUnit.SECONDS, SynchronousQueue(),
+    )
     private val main = Handler(Looper.getMainLooper())
     private val manager = activity.getSystemService(Activity.LOCATION_SERVICE) as LocationManager
     private var pendingPermission: MethodChannel.Result? = null
+    private val pendingCurrent = mutableListOf<MethodChannel.Result>()
 
     init {
         channel.setMethodCallHandler(this)
@@ -46,7 +55,9 @@ class LocationChannel(private val activity: Activity, messenger: BinaryMessenger
 
     fun dispose() {
         channel.setMethodCallHandler(null)
-        io.shutdown()
+        pendingCurrent.clear()
+        io.shutdownNow()
+        legacyGeocoding.shutdownNow()
     }
 
     fun onPermissionResult(requestCode: Int, grantResults: IntArray) {
@@ -61,25 +72,39 @@ class LocationChannel(private val activity: Activity, messenger: BinaryMessenger
         when (call.method) {
             "hasPermission" -> result.success(hasFine() || hasCoarse())
             "requestPermission" -> requestPermission(result)
-            "current" -> io.execute {
-                val reply: () -> Unit = try {
-                    val value = current()
-                    ({ result.success(value) })
-                } catch (e: LocationError) {
-                    ({ result.error(e.code, e.code, null) })
-                } catch (e: SecurityException) {
-                    ({ result.error("permissionDenied", "permissionDenied", null) })
-                } catch (e: Exception) {
-                    ({ result.error("failed", e.javaClass.simpleName, null) })
-                }
-                main.post(reply)
-            }
+            "current" -> requestCurrent(result)
             "launch" -> launch(ChannelArgs.of(call.arguments), result)
             else -> result.notImplemented()
         }
     }
 
     private class LocationError(val code: String) : Exception(code)
+
+    private fun requestCurrent(result: MethodChannel.Result) {
+        if (!hasFine() && !hasCoarse()) {
+            result.error("permissionDenied", "permissionDenied", null)
+            return
+        }
+        pendingCurrent.add(result)
+        if (pendingCurrent.size > 1) return
+        io.execute {
+            val reply: (MethodChannel.Result) -> Unit = try {
+                val value = current()
+                ({ it.success(value) })
+            } catch (e: LocationError) {
+                ({ it.error(e.code, e.code, null) })
+            } catch (e: SecurityException) {
+                ({ it.error("permissionDenied", "permissionDenied", null) })
+            } catch (e: Exception) {
+                ({ it.error("failed", e.javaClass.simpleName, null) })
+            }
+            main.post {
+                val requests = pendingCurrent.toList()
+                pendingCurrent.clear()
+                requests.forEach(reply)
+            }
+        }
+    }
 
     private fun hasFine() =
         activity.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
@@ -119,7 +144,13 @@ class LocationChannel(private val activity: Activity, messenger: BinaryMessenger
     private fun current(): Map<String, Any?> {
         val providers = providers()
         if (providers.isEmpty()) throw LocationError("unavailable")
-        val cached = providers.mapNotNull { p -> manager.getLastKnownLocation(p) }
+        val cached = providers.mapNotNull { provider ->
+            try {
+                manager.getLastKnownLocation(provider)
+            } catch (_: IllegalArgumentException) {
+                null // The provider disappeared after listing it.
+            }
+        }
         val now = System.currentTimeMillis()
         val index = LocationPick.pick(cached.map { FixInfo(it.provider ?: "", it.time, accuracy(it)) }, now)
         val location = index?.let { cached[it] } ?: fresh(providers) ?: throw LocationError("unavailable")
@@ -133,34 +164,35 @@ class LocationChannel(private val activity: Activity, messenger: BinaryMessenger
 
     private fun accuracy(l: Location): Float? = if (l.hasAccuracy()) l.accuracy else null
 
-    /** A new fix from the first provider that answers within a few seconds. */
     private fun fresh(providers: List<String>): Location? {
-        val real = providers.filter { it != LocationManager.PASSIVE_PROVIDER }
-        for (provider in real) {
-            val latch = CountDownLatch(1)
-            var found: Location? = null
-            // The callbacks run on the main thread: this method blocks the IO thread.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val cancel = CancellationSignal()
-                manager.getCurrentLocation(provider, cancel, activity.mainExecutor) { loc ->
-                    found = loc
-                    latch.countDown()
-                }
-                if (!latch.await(FIX_TIMEOUT_S, TimeUnit.SECONDS)) cancel.cancel()
-            } else {
-                val listener = object : LocationListener {
-                    override fun onLocationChanged(loc: Location) {
-                        found = loc
-                        latch.countDown()
-                    }
-                }
-                @Suppress("DEPRECATION")
-                manager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
-                if (!latch.await(FIX_TIMEOUT_S, TimeUnit.SECONDS)) manager.removeUpdates(listener)
+        val activeProviders = providers.filter { it != LocationManager.PASSIVE_PROVIDER }
+        return firstLocationFix(activeProviders, FIX_TIMEOUT_MS) { provider, complete ->
+            try {
+                subscribe(provider, complete)
+            } catch (_: IllegalArgumentException) {
+                null // A disabled or missing provider must not block other fixes.
             }
-            found?.let { return it }
         }
-        return null
+    }
+
+    private fun subscribe(provider: String, complete: (Location?) -> Unit): () -> Unit {
+        // The callbacks run on the main thread while current() waits on the IO thread.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val cancel = CancellationSignal()
+            manager.getCurrentLocation(provider, cancel, activity.mainExecutor, complete)
+            return cancel::cancel
+        }
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) = complete(location)
+            // These callbacks are abstract on Android 10.
+            override fun onProviderEnabled(provider: String) = Unit
+            override fun onProviderDisabled(provider: String) = Unit
+            @Deprecated("No longer called by Android")
+            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+        }
+        @Suppress("DEPRECATION")
+        manager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
+        return { manager.removeUpdates(listener) }
     }
 
     private fun placeName(l: Location): String? {
@@ -181,11 +213,17 @@ class LocationChannel(private val activity: Activity, messenger: BinaryMessenger
                             latch.countDown()
                         }
                     })
-                    latch.await(GEOCODE_TIMEOUT_S, TimeUnit.SECONDS)
-                    first
+                    if (latch.await(GEOCODE_TIMEOUT_MS, TimeUnit.MILLISECONDS)) first else null
                 } else {
-                    @Suppress("DEPRECATION")
-                    geocoder.getFromLocation(l.latitude, l.longitude, 1)?.firstOrNull()
+                    val lookup = legacyGeocoding.submit<Address?> {
+                        @Suppress("DEPRECATION")
+                        geocoder.getFromLocation(l.latitude, l.longitude, 1)?.firstOrNull()
+                    }
+                    try {
+                        lookup.get(GEOCODE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                    } finally {
+                        lookup.cancel(true)
+                    }
                 }
             address?.let { LocationPick.placeName(it.subLocality, it.locality, it.adminArea) }
         } catch (_: Exception) {
@@ -218,7 +256,8 @@ class LocationChannel(private val activity: Activity, messenger: BinaryMessenger
         // Calendar 4711, Notify 4712, Files 4712 (pick, other callback),
         // Vault 4713, Location 4714. Next free: 4715.
         private const val PERMISSION_REQUEST = 4714
-        private const val FIX_TIMEOUT_S = 12L
-        private const val GEOCODE_TIMEOUT_S = 4L
+        // Leave time for the platform round trip before the Dart lookup deadline (12 s).
+        private const val FIX_TIMEOUT_MS = 10_000L
+        private const val GEOCODE_TIMEOUT_MS = 1_000L
     }
 }

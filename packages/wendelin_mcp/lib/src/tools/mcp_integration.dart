@@ -25,9 +25,6 @@ typedef McpCallObserver = void Function(McpException? failure);
 /// Longest tool description passed on from the server.
 const maxMcpDescription = 1024;
 
-/// Most tools offered per server (context budget).
-const maxToolsPerServer = 128;
-
 /// A server tool that is not offered, with a German [reason].
 final class McpSkippedTool {
   /// Creates the entry.
@@ -202,8 +199,7 @@ final class McpIntegration implements Integration {
 
   /// Maps [infos] onto tools (names, risk, overrides). Left out (and listed
   /// in [skippedTools]): tools the user switched off, repeated names (the
-  /// first one wins), schemas over [maxSchemaBytes] and everything beyond
-  /// [maxToolsPerServer] – these limits keep the model's context small.
+  /// first one wins) and schemas over [maxSchemaBytes].
   List<McpTool> buildTools(List<McpToolInfo> infos) {
     final names = McpNaming.toolNames(config.slug, infos.map((t) => t.name));
     final seen = <String>{};
@@ -236,15 +232,6 @@ final class McpIntegration implements Integration {
             info.name,
             'Schema zu groß (${tool._schema.encodedBytes ~/ 1024} KB, '
             'höchstens ${maxSchemaBytes ~/ 1024} KB)',
-          ),
-        );
-        continue;
-      }
-      if (tools.length >= maxToolsPerServer) {
-        skipped.add(
-          McpSkippedTool(
-            info.name,
-            'mehr als $maxToolsPerServer Tools auf diesem Server',
           ),
         );
         continue;

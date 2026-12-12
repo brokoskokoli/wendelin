@@ -123,7 +123,7 @@ final class _FixedAccess implements DbTimetablesSecrets {
 /// user ticked „GPS-Position verwenden“ on the transit page
 /// ([TransitConfig.useGps]), independent of the `location` integration;
 /// `null` while it is off. The port answers `null` without the permission,
-/// without a fix within 8 s or on errors, and asks anew for every question.
+/// without a fix within 12 s or on errors, and asks anew for every question.
 ///
 /// Stop names near the position end up in the answer and so at the
 /// provider: the position is only used for a target that meets the
@@ -151,7 +151,7 @@ final class GatedTransitLocation implements TransitLocationPort {
   const GatedTransitLocation(this._port, this._rules);
 
   /// Upper bound for one lookup.
-  static const timeout = Duration(seconds: 8);
+  static const timeout = LocationPort.lookupTimeout;
 
   final LocationPort _port;
   final ({PrivacyLevel minimum, bool notSensitive}) Function() _rules;

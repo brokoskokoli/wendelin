@@ -477,16 +477,89 @@ void main() {
       expect(_cat(r).lookup(ToolSearchTool.toolName), isNull);
     });
 
-    test('ab 30 aktiven Tools: nur tools__search mit Kategorien', () async {
-      final r = await registryWith(30);
-      final specs = _cat(r).activeSpecs();
-      expect(_names(specs), [ToolSearchTool.toolName]);
-      expect(specs.single.description, contains('cal (Kalender)'));
-      expect(specs.single.description, contains('notes (Notizen)'));
-      expect(
-        (specs.single.inputSchema['properties']! as Map)['category'],
-        containsPair('enum', ['cal', 'notes']),
+    test(
+      'bei überschrittener Schwelle: tools__search mit Kategorien',
+      () async {
+        final r = await registryWith(30);
+        final specs = _cat(r).activeSpecs();
+        expect(_names(specs), [ToolSearchTool.toolName]);
+        expect(specs.single.description, contains('cal (Kalender)'));
+        expect(specs.single.description, contains('notes (Notizen)'));
+        expect(
+          (specs.single.inputSchema['properties']! as Map)['category'],
+          containsPair('enum', ['cal', 'notes']),
+        );
+      },
+    );
+
+    test('alle 128 Tool-Definitionen gehen direkt an das Modell', () async {
+      final r = ToolRegistry();
+      addTearDown(r.dispose);
+      for (var i = 0; i < 16; i++) {
+        await r.registerIntegration(
+          _integration('integration_$i', [
+            for (var n = 0; n < 8; n++) 'tool$n',
+          ]),
+          enabled: true,
+        );
+      }
+      final specs = _names(_cat(r).activeSpecs());
+      expect(specs, hasLength(128));
+      expect(specs, contains('integration_15__tool7'));
+      expect(specs, isNot(contains(ToolSearchTool.toolName)));
+    });
+
+    test('jede Suchseite bleibt erreichbar, auch nach 128 Treffern', () async {
+      final r = ToolRegistry(sensitiveMinimum: PrivacyLevel.tee);
+      addTearDown(r.dispose);
+      await r.registerIntegration(
+        _integration('large', [
+          for (var i = 0; i < 130; i++) 'tool${i.toString().padLeft(3, '0')}',
+        ]),
+        enabled: true,
       );
+      await r.registerIntegration(
+        _integration('private', ['secret'], sensitive: true),
+        enabled: true,
+      );
+      r.setToolEnabled('large__tool017', enabled: false);
+      final standard = r.catalogFor(PrivacyLevel.standard, sessionId: 's1');
+      final initial = _names(standard.activeSpecs());
+      expect(initial, hasLength(128));
+      expect(initial, containsAll([ToolSearchTool.toolName, 'large__tool000']));
+      expect(initial, isNot(contains('large__tool129')));
+      final search = standard.lookup(ToolSearchTool.toolName)!;
+      expect(search.description, isNot(contains('private')));
+      final seen = <String>{};
+      int? offset = 0;
+      do {
+        final response = await search.execute({
+          'category': 'large',
+          'offset': offset,
+        }, _ctx('s1'));
+        final body = jsonDecode(response.text) as Map<String, Object?>;
+        final names = (body['tools']! as List).cast<Map<String, Object?>>().map(
+          (tool) => tool['name']! as String,
+        );
+        seen.addAll(names);
+        final offered = _names(standard.activeSpecs());
+        expect(offered, containsAll(names));
+        expect(offered.length, lessThanOrEqualTo(128));
+        offset = body['next_offset'] as int?;
+      } while (offset != null);
+
+      expect(seen, hasLength(129));
+      expect(seen, contains('large__tool129'));
+      expect(seen, isNot(contains('large__tool017')));
+      expect(standard.lookup('large__tool017'), isNull);
+      expect(standard.lookup('private__secret'), isNull);
+      expect(_names(standard.activeSpecs()), hasLength(128));
+
+      final outcome = await search.execute({
+        'query': 'large__tool000',
+      }, _ctx('s1'));
+      expect(outcome.text, contains('large__tool000'));
+      expect(_names(standard.activeSpecs()), contains('large__tool000'));
     });
 
     test('Suche schaltet Treffer für die Sitzung frei', () async {

@@ -32,6 +32,10 @@ final class GeoFix {
 /// (`permissionDenied`), location switched off or no fix in time
 /// (`unavailable`). Must never put coordinates into an exception message.
 abstract interface class LocationPort {
+  /// Lookup deadline for callers that can use a fallback place. Allows for
+  /// Android's ten-second fix budget and one second of optional geocoding.
+  static const lookupTimeout = Duration(seconds: 12);
+
   /// Whether the user granted the (fine or coarse) location permission.
   Future<bool> hasPermission();
 

@@ -51,7 +51,7 @@ Reines Dart (`package:http`, `crypto`), keine Flutter-Importe. Abhängigkeiten: 
 ## Kontextbudget
 
 - Ein Tool mit einem Schema über 8 KB (`maxSchemaBytes`) wird ausgelassen.
-- Je Server werden höchstens 128 Tools angeboten (`maxToolsPerServer`). Der Client liest höchstens 1024 (`maxListedTools`).
+- Der Client liest zum Schutz vor übergroßen Serverantworten höchstens 1024 Tools (`maxListedTools`). Alle gültigen Tools werden registriert. Bei mehr als 128 sichtbaren Tools im Modellkatalog bleiben sie über `tools__search` verfügbar.
 - Doppelte Namen: Das erste Vorkommen gilt.
 
 Ausgelassene Tools stehen mit Grund in `McpIntegration.skippedTools`, dazu zählen auch die abgeschalteten.

@@ -85,7 +85,7 @@ void main() {
     expect(_offered(r, PrivacyLevel.local), [ToolSearchTool.toolName]);
   });
 
-  test('höchstens drei Integrationen', () async {
+  test('alle erkannten Integrationen, auch mehr als drei', () async {
     final r = await _registry([...all, _i('contacts')]);
     final ids = r.preloadForRequest(
       'Wecker, Kalender, Wetter, Route und Kontakt',
@@ -93,8 +93,11 @@ void main() {
       sessionId: 's',
       languageTag: 'de-DE',
     );
-    expect(ids, hasLength(ToolRegistry.maxPreloaded));
-    expect(_offered(r, PrivacyLevel.local), hasLength(1 + 3 * 2));
+    expect(
+      ids,
+      unorderedEquals(['alarms', 'calendar', 'weather', 'maps', 'contacts']),
+    );
+    expect(_offered(r, PrivacyLevel.local), hasLength(1 + 5 * 2));
   });
 
   test('K10: sensitive Tools nicht für zu niedrige Stufe vorab', () async {
