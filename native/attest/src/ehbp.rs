@@ -12,12 +12,13 @@
 //! ersten Fehler liefert er nie wieder Klartext. Schlüssel und Klartexte landen in keinem Fehlertext.
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
+use getrandom::SysRng;
 use hkdf::Hkdf;
 use hpke::aead::AesGcm256;
 use hpke::kdf::HkdfSha256;
 use hpke::kem::X25519HkdfSha256;
 use hpke::{Deserializable, OpModeS, Serializable};
-use rand_core09::{CryptoRng, OsRng, RngCore, UnwrapErr};
+use rand_core::{CryptoRng, UnwrapErr};
 use sha2::Sha256;
 use zeroize::{Zeroize, Zeroizing};
 
@@ -124,10 +125,10 @@ pub fn begin_request(
     report_data: &[u8],
     plaintext: &[u8],
 ) -> Result<EhbpRequest, String> {
-    begin_request_with(key_config, report_data, plaintext, &mut UnwrapErr(OsRng))
+    begin_request_with(key_config, report_data, plaintext, &mut UnwrapErr(SysRng))
 }
 
-pub(crate) fn begin_request_with<R: CryptoRng + RngCore>(
+pub(crate) fn begin_request_with<R: CryptoRng>(
     key_config: &[u8],
     report_data: &[u8],
     plaintext: &[u8],
@@ -140,7 +141,7 @@ pub(crate) fn begin_request_with<R: CryptoRng + RngCore>(
     }
     let pk = <X25519HkdfSha256 as hpke::Kem>::PublicKey::from_bytes(&pk)
         .map_err(|_| err("HPKE_SETUP_FAILED", "Serverschlüssel ungültig"))?;
-    let (enc, mut ctx) = hpke::setup_sender::<AesGcm256, HkdfSha256, X25519HkdfSha256, _>(
+    let (enc, mut ctx) = hpke::setup_sender_with_rng::<AesGcm256, HkdfSha256, X25519HkdfSha256>(
         &OpModeS::Base,
         &pk,
         REQUEST_INFO,

@@ -308,4 +308,24 @@ mod tests {
         assert!(vk.verify(b"beliebig", &s).is_ok(), "Testvektor taugt nicht");
         assert!(!ed25519_ok(&pk, b"beliebig", &sig));
     }
+
+    #[test]
+    fn ed25519_ok_is_false_for_bad_lengths_and_invalid_point() {
+        let signing = ed25519_dalek::SigningKey::from_bytes(&[3u8; 32]);
+        let pk = signing.verifying_key().to_bytes();
+        let sig = ed25519_dalek::Signer::sign(&signing, b"m").to_bytes();
+        assert!(ed25519_ok(&pk, b"m", &sig), "Testvektor taugt nicht");
+        assert!(!ed25519_ok(&pk[..31], b"m", &sig));
+        assert!(!ed25519_ok(&[pk.as_slice(), &[0]].concat(), b"m", &sig));
+        assert!(!ed25519_ok(&pk, b"m", &sig[..63]));
+        assert!(!ed25519_ok(&pk, b"m", &[sig.as_slice(), &[0]].concat()));
+        // y = 2 liegt nicht auf der Kurve (kein x mit -x² + y² = 1 + d·x²·y²).
+        let mut bad = [0u8; 32];
+        bad[0] = 2;
+        assert!(
+            VerifyingKey::from_bytes(&bad).is_err(),
+            "Testvektor taugt nicht"
+        );
+        assert!(!ed25519_ok(&bad, b"m", &sig));
+    }
 }
